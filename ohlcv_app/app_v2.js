@@ -1,3 +1,4 @@
+import { fetchRawData, fetchWorkspaces, saveWorkspace, loadWorkspace, deleteWorkspace } from './api.js';
 import { TICKERS } from './data_list/tickers.js';
 import { DERIVATIVES_CONFIG, SMOOTHING_OPTIONS } from './data_list/derivatives.js';
 import { computeDerivatives, computeReturnsProfile } from './math.js';
@@ -59,34 +60,18 @@ function aggregateOHLC(data, getGroupKey) {
 }
 
 // --- FETCH REAL DATA ---
+window.VIRTUAL_BLOCKS = window.VIRTUAL_BLOCKS || {}; // Store virtual block data
+
 async function fetchRealData(ticker, timeframe, lookbacks = {}, state = null) {
     try {
-        const response = await fetch(`/api/data?ticker=${ticker}`);
-        if (!response.ok) throw new Error('Network response was not ok');
-        const text = await response.text();
+        let dailyData = [];
         
-        const lines = text.trim().split('\n');
-        const headers = lines[0].split(',');
-        const dailyData = [];
-
-        for (let i = 1; i < lines.length; i++) {
-            if (!lines[i]) continue;
-            const cols = lines[i].split(',');
-            const timeStr = cols[0];
-            const open = parseFloat(cols[1]);
-            const high = parseFloat(cols[2]);
-            const low = parseFloat(cols[3]);
-            // Use Adj Close (cols[5]) for all internal math and plotting
-            const close = parseFloat(cols[5]) || parseFloat(cols[4]);
-            
-            dailyData.push({
-                time: timeStr,
-                open: open,
-                high: high,
-                low: low,
-                close: close,
-                value: close // for line chart fallback
-            });
+        let vBlock = null;
+        if (window.VIRTUAL_BLOCKS && window.VIRTUAL_BLOCKS[ticker]) {
+            vBlock = window.VIRTUAL_BLOCKS[ticker];
+            dailyData = vBlock.fullData; // Use FULL history for accurate math
+        } else {
+            dailyData = await fetchRawData(ticker);
         }
 
         let aggregatedData = dailyData;
@@ -96,7 +81,19 @@ async function fetchRealData(ticker, timeframe, lookbacks = {}, state = null) {
             aggregatedData = aggregateOHLC(dailyData, getMonthStart);
         }
 
+        // Compute derivatives on the FULL dataset
         const derivData = computeDerivatives(aggregatedData, state, ticker);
+        
+        if (vBlock) {
+            // Slice the data down to the virtual block window AFTER math is done
+            aggregatedData = aggregatedData.filter(d => d.time >= vBlock.startTime && d.time <= vBlock.endTime);
+            
+            for (let key in derivData) {
+                if (Array.isArray(derivData[key])) {
+                    derivData[key] = derivData[key].filter(d => d.time >= vBlock.startTime && d.time <= vBlock.endTime);
+                }
+            }
+        }
         
         return { data: aggregatedData, derivData };
     } catch (error) {
@@ -171,14 +168,22 @@ function loadState() {
         return state;
     }
     
-    const defaultInstanceId = 'roc_' + Math.floor(Math.random() * 1000000);
+    const pId1 = 'profile_direction_' + Math.floor(Math.random() * 1000000);
+    const pId2 = 'profile_amplitude_' + Math.floor(Math.random() * 1000000);
+    const pId3 = 'profile_rhythm_' + Math.floor(Math.random() * 1000000);
+    const pId4 = 'profile_regularity_' + Math.floor(Math.random() * 1000000);
     return {
-        timeframes: { 'TCS': 'weekly' },
+        timeframes: { 'TCS': 'daily' },
         stocks: ['TCS'], // Default selected
-        panels: [{ instanceId: defaultInstanceId, derivId: 'roc' }],
-        lookbacks: { 'TCS': { [defaultInstanceId]: [54] } },
+        panels: [
+            { instanceId: pId1, derivId: 'profile_direction' },
+            { instanceId: pId2, derivId: 'profile_amplitude' },
+            { instanceId: pId3, derivId: 'profile_rhythm' },
+            { instanceId: pId4, derivId: 'profile_regularity' }
+        ],
+        lookbacks: { 'TCS': { [pId1]: [20], [pId2]: [20], [pId3]: [20], [pId4]: [20] } },
         plots: { 'TCS': 'line' },
-        overlays: { 'TCS': { 'price': [{ type: 'linreg', period: 54 }] } },
+        overlays: { 'TCS': { 'price': [] } },
         markers: {}
     };
 }
@@ -228,7 +233,9 @@ async function renderCharts(state) {
     const renderId = ++currentRenderId;
     isRendering = true;
     try {
-    const mainContainer = document.getElementById('main-chart-container');
+    const containerId = window.CURRENT_APP_MODE === 'profiles' ? 'profiles-container' : 'main-chart-container';
+    const mainContainer = document.getElementById(containerId);
+    if (!mainContainer) return; // Prevent errors if container is missing
     mainContainer.innerHTML = '';
     
     if (globalChartObserver) {
@@ -258,15 +265,65 @@ async function renderCharts(state) {
 
     
     // Generate HTML for each selected stock
+    
     let html = '';
+    
+    if (window.CURRENT_APP_MODE === 'profiles') {
+        const saved = sessionStorage.getItem('PROFILE_STATE');
+        let hist = 252, blk = 42, minb = 1, maxb = 10;
+        if (saved) {
+            try {
+                const s = JSON.parse(saved);
+                if (s.historyDays) hist = s.historyDays;
+                if (s.blockSize) blk = s.blockSize;
+                if (s.minBlocks) minb = s.minBlocks;
+                if (s.maxBlocks) maxb = s.maxBlocks;
+            } catch(e) {}
+        }
+        
+        html += `
+        <ul class="stock-card">
+            <details ${window.CURRENT_APP_MODE === 'profiles' ? '' : 'open'}>
+                <summary class="stock-header">
+                    <span class="stock-title">Profile Extraction Settings</span>
+                </summary>
+                <li class="chart-panel deriv-panel" style="padding: 16px;">
+                    <div style="display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap;">
+                        <div>
+                            <label style="display:block; font-size:11px; color:var(--text-muted); margin-bottom:4px;">Period (Days)</label>
+                            <input type="number" id="profile-history" class="inspector-input" style="width: 80px;" value="${hist}">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; color:var(--text-muted); margin-bottom:4px;">Block Duration (Days)</label>
+                            <input type="number" id="profile-block-size" class="inspector-input" style="width: 80px;" value="${blk}">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; color:var(--text-muted); margin-bottom:4px;">Min Blocks</label>
+                            <input type="number" id="profile-min-blocks" class="inspector-input" style="width: 80px;" value="${minb}">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; color:var(--text-muted); margin-bottom:4px;">Max Blocks</label>
+                            <input type="number" id="profile-max-blocks" class="inspector-input" style="width: 80px;" value="${maxb}">
+                        </div>
+                        <button class="drawer-btn" style="background:var(--accent); color:#fff; border:none; padding:8px 16px; cursor:pointer; border-radius:4px;" onclick="window.extractProfileBlocks()">Generate Blocks</button>
+                    </div>
+                </li>
+            </details>
+        </ul>
+        `;
+    }
+    
     state.stocks.forEach(stockSymbol => {
-        const stockName = TICKERS.find(t => t.symbol === stockSymbol)?.name || stockSymbol;
+        let stockName = TICKERS.find(t => t.symbol === stockSymbol)?.name || stockSymbol;
+        if (window.VIRTUAL_BLOCKS && window.VIRTUAL_BLOCKS[stockSymbol]) {
+            stockName = stockSymbol.replace('_BLK_', ' Block ');
+        }
         
         const tf = (state.timeframes && state.timeframes[stockSymbol]) || 'weekly';
         
         html += `
         <ul class="stock-card">
-            <details open>
+            <details ${window.CURRENT_APP_MODE === 'profiles' ? '' : 'open'}>
                 <summary class="stock-header">
                     <span class="stock-title">${stockName}</span>
                     <button class="btn-icon danger" title="Close Stock" onclick="window.removeStock(this, '${stockSymbol}')">✕</button>
@@ -276,6 +333,18 @@ async function renderCharts(state) {
                     <header class="panel-header">
                         <div class="title-and-legend">
                             <span class="panel-title">Price Action</span>
+                            <span class="chart-legend" id="legend-${stockSymbol}-price"></span>
+                        </div>
+                        <div class="panel-controls" style="position: relative;">
+                            <button class="btn-icon" title="Colors" onclick="window.toggleColorMenu(this, '${stockSymbol}', 'price')">🎨</button>
+                            <button class="btn-icon" title="Settings" onclick="this.closest('.chart-panel').querySelector('.panel-inspector-layer').classList.toggle('hidden')">⚙️</button>
+                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
+                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
+                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
+                        </div>
+                    
+                    </header>
+                    <div class="panel-inspector-layer hidden" style="background:var(--bg-surface); padding:8px 12px; border-bottom:1px solid var(--border-color); display:flex; flex-wrap:wrap; gap:12px;">
                             
                             <div class="inspector-group">
                                 <label class="inspector-label">Timeframe:</label>
@@ -357,15 +426,7 @@ async function renderCharts(state) {
                                 </details>
                             </div>
                             
-                            <span class="chart-legend" id="legend-${stockSymbol}-price"></span>
-                        </div>
-                        <div class="panel-controls" style="position: relative;">
-                            <button class="btn-icon" title="Colors" onclick="window.toggleColorMenu(this, '${stockSymbol}', 'price')">🎨</button>
-                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
-                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
-                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
-                        </div>
-                    </header>
+                            </div>
                     <section id="chart-${stockSymbol}-price" class="chart-canvas price-chart"></section>
                 </li>`;
 
@@ -380,18 +441,22 @@ async function renderCharts(state) {
                     <header class="panel-header">
                         <div class="title-and-legend">
                             <span class="panel-title">Returns Profile</span>
+                        </div>
+                        <div class="panel-controls">
+                            <button class="btn-icon" title="Toggle Documentation" onclick="window.toggleDocs(this, '${stockSymbol}', '${instanceId}')">ℹ️</button>
+                            <button class="btn-icon" title="Settings" onclick="this.closest('.chart-panel').querySelector('.panel-inspector-layer').classList.toggle('hidden')">⚙️</button>
+                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
+                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
+                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
+                        </div>
+                    
+                    </header>
+                    <div class="panel-inspector-layer hidden" style="background:var(--bg-surface); padding:8px 12px; border-bottom:1px solid var(--border-color); display:flex; flex-wrap:wrap; gap:12px;">
                             <div class="inspector-group">
                                 <label class="inspector-label">Periods (Days):</label>
                                 <input type="text" id="returns-period-${stockSymbol}" class="inspector-input lookback" value="21" onchange="window.updateReturnsProfile('${stockSymbol}')" style="width: 60px;">
                             </div>
                         </div>
-                        <div class="panel-controls">
-                            <button class="btn-icon" title="Toggle Documentation" onclick="window.toggleDocs(this, '${stockSymbol}', '${instanceId}')">ℹ️</button>
-                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
-                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
-                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
-                        </div>
-                    </header>
                     <section id="chart-${stockSymbol}-${instanceId}" class="chart-canvas" style="padding: 20px; background: var(--bg-surface); height: auto; min-height: 240px; position: relative;">
                         <div id="returns-content-${stockSymbol}">Loading profile...</div>
                     </section>
@@ -411,6 +476,19 @@ async function renderCharts(state) {
                     <header class="panel-header">
                         <div class="title-and-legend">
                             <span class="panel-title">${d.name}</span>
+                            <span class="chart-legend" id="legend-${stockSymbol}-${instanceId}"></span>
+                        </div>
+                        <div class="panel-controls" style="position: relative;">
+                            <button class="btn-icon" title="Colors" onclick="window.toggleColorMenu(this, '${stockSymbol}', '${instanceId}')">🎨</button>
+                            <button class="btn-icon" title="Toggle Documentation" onclick="window.toggleDocs(this, '${stockSymbol}', '${instanceId}')">ℹ️</button>
+                            <button class="btn-icon" title="Settings" onclick="this.closest('.chart-panel').querySelector('.panel-inspector-layer').classList.toggle('hidden')">⚙️</button>
+                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
+                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
+                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
+                        </div>
+                    
+                    </header>
+                    <div class="panel-inspector-layer hidden" style="background:var(--bg-surface); padding:8px 12px; border-bottom:1px solid var(--border-color); display:flex; flex-wrap:wrap; gap:12px;">
                             ${(() => {
                                 let valStr = (state.lookbacks[stockSymbol] && state.lookbacks[stockSymbol][instanceId]) ? state.lookbacks[stockSymbol][instanceId].join(', ') : (d.config.lookback_options ? d.config.lookback_options.join(', ') : d.config.default_lookback);
                                 
@@ -540,16 +618,7 @@ async function renderCharts(state) {
                                     </div>
                                 </details>
                             </div>
-                            <span class="chart-legend" id="legend-${stockSymbol}-${instanceId}"></span>
-                        </div>
-                        <div class="panel-controls" style="position: relative;">
-                            <button class="btn-icon" title="Colors" onclick="window.toggleColorMenu(this, '${stockSymbol}', '${instanceId}')">🎨</button>
-                            <button class="btn-icon" title="Toggle Documentation" onclick="window.toggleDocs(this, '${stockSymbol}', '${instanceId}')">ℹ️</button>
-                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
-                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
-                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
-                        </div>
-                    </header>
+                            </div>
                     <section id="chart-${stockSymbol}-${instanceId}" class="chart-canvas deriv-chart"></section>
                     <section id="docs-${stockSymbol}-${instanceId}" class="docs-canvas" style="display:none; padding: 20px; background: var(--bg-surface); height: 100%; overflow-y: auto;">
                         <h3 style="margin-top: 0;">${d.name}</h3>
@@ -591,7 +660,7 @@ async function renderCharts(state) {
         layout: { background: { color: '#ffffff' }, textColor: '#111111' },
         grid: { vertLines: { color: '#e5e5e5' }, horzLines: { color: '#e5e5e5' } },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-        timeScale: { borderColor: '#b0b0b0' },
+        timeScale: { borderColor: '#b0b0b0', fixLeftEdge: window.CURRENT_APP_MODE === 'profiles', fixRightEdge: window.CURRENT_APP_MODE === 'profiles', rightOffset: window.CURRENT_APP_MODE === 'profiles' ? 0 : 12 },
         rightPriceScale: { visible: false },
         leftPriceScale: { visible: true, borderColor: '#b0b0b0', minimumWidth: 60 }
     };
@@ -824,7 +893,9 @@ async function renderCharts(state) {
                             position: p.type === 'H' ? 'aboveBar' : 'belowBar',
                             color: p.type === 'H' ? '#ff1744' : '#00e676',
                             shape: p.type === 'H' ? 'arrowDown' : 'arrowUp',
-                            text: p.type
+                            text: p.type,
+                            val: p.val,
+                            drawLine: rule.drawLine
                         });
                     });
                 } else {
@@ -901,6 +972,19 @@ async function renderCharts(state) {
                         if (targetSeries.setMarkers) {
                             targetSeries.setMarkers(uniqueMarkersArray);
                             debugMsg += `Panel [${panelId}] setMarkers SUCCESS\n`;
+                            
+                            // Draw horizontal lines for structural pivots
+                            uniqueMarkersArray.forEach(m => {
+                                if (m.drawLine && m.val !== undefined) {
+                                    targetSeries.createPriceLine({
+                                        price: m.val,
+                                        color: m.color,
+                                        lineWidth: 1,
+                                        lineStyle: 2,
+                                        axisLabelVisible: false,
+                                    });
+                                }
+                            });
                         } else if (LightweightCharts.createSeriesMarkers) {
                             const markersPrimitive = LightweightCharts.createSeriesMarkers(targetSeries, uniqueMarkersArray);
                             if (targetSeries.attachPrimitive) {
@@ -1545,6 +1629,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         derivForm.appendChild(btn);
     });
 
+    // Inject Group Header for Profile
+    const headerProfile = document.createElement('div');
+    headerProfile.style.cssText = 'padding: 4px 12px; font-weight: bold; background: var(--bg-surface); font-size: 10px; color: var(--text-muted); margin-top: 8px;';
+    headerProfile.textContent = 'PROFILE';
+    derivForm.appendChild(headerProfile);
+    
+    DERIVATIVES_CONFIG.filter(d => d.category === 'profile').forEach(deriv => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'drawer-btn';
+        btn.style.cssText = 'width: 100%; text-align: left; padding: 6px 12px; margin-bottom: 2px; background: none; border: none; color: var(--text-color); cursor: pointer; border-radius: 4px;';
+        btn.title = `${deriv.what_is_it}\n\nCalc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
+        btn.innerHTML = `+ Add ${deriv.name}`;
+        btn.onclick = () => window.addPanelInstance(deriv.id);
+        
+        btn.addEventListener('mouseenter', () => btn.style.background = 'var(--bg-surface)');
+        btn.addEventListener('mouseleave', () => btn.style.background = 'none');
+        
+        derivForm.appendChild(btn);
+    });
+
     const triggerUpdate = async () => {
         const scrollPos = window.scrollY;
         const newState = gatherStateFromUI();
@@ -1683,7 +1788,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (name) {
             window.ACTIVE_WORKSPACE = name;
             sessionStorage.setItem('active_workspace', name);
-            const emptyState = { timeframes: {}, stocks: [], panels: [], lookbacks: {} };
+            const pId1 = 'profile_direction_' + Math.floor(Math.random() * 1000000);
+            const pId2 = 'profile_amplitude_' + Math.floor(Math.random() * 1000000);
+            const pId3 = 'profile_rhythm_' + Math.floor(Math.random() * 1000000);
+            const pId4 = 'profile_regularity_' + Math.floor(Math.random() * 1000000);
+            const emptyState = { 
+                timeframes: { 'TCS': 'daily' }, 
+                stocks: ['TCS'], 
+                panels: [
+                    { instanceId: pId1, derivId: 'profile_direction' },
+                    { instanceId: pId2, derivId: 'profile_amplitude' },
+                    { instanceId: pId3, derivId: 'profile_rhythm' },
+                    { instanceId: pId4, derivId: 'profile_regularity' }
+                ], 
+                lookbacks: { 'TCS': { [pId1]: [20], [pId2]: [20], [pId3]: [20], [pId4]: [20] } },
+                plots: { 'TCS': 'line' },
+                overlays: {},
+                markers: {}
+            };
             sessionStorage.setItem(STATE_KEY, JSON.stringify(emptyState));
             // Save to server immediately to create the file
             await fetch(`/api/workspaces?name=${name}`, {
@@ -1969,3 +2091,396 @@ window.updatePivotLookback = function(inputEl) {
     saveState(state);
     window.triggerUpdate();
 };
+
+
+// --- SCREENER LOGIC ---
+function switchAppMode(mode) {
+    window.CURRENT_APP_MODE = mode; // Store mode globally for renderCharts
+    document.querySelectorAll('.mode-toggle button').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.mode-toggle button[data-mode="${mode}"]`).classList.add('active');
+    
+    document.getElementById('main-chart-container').style.display = mode === 'charting' ? 'grid' : 'none';
+    
+    const screenerContainer = document.getElementById('screener-container');
+    if (screenerContainer) screenerContainer.style.display = mode === 'screener' ? 'block' : 'none';
+    
+    const profileContainer = document.getElementById('profiles-container');
+    if (profileContainer) profileContainer.style.display = mode === 'profiles' ? 'grid' : 'none';
+    
+    if (mode === 'screener' && document.getElementById('screener-deriv').children.length === 0) {
+        initScreenerUI();
+    }
+    
+    if (mode === 'profiles') {
+        // Load a mock state with small cap stocks when opening Profile Studio
+        const smallCaps = ['DIXON', 'KPITTECH', 'POLYCAB'];
+        const mockState = {
+            stocks: smallCaps,
+            timeframes: { 'DIXON': 'daily', 'KPITTECH': 'daily', 'POLYCAB': 'daily' },
+            lookbacks: { 'DIXON': {}, 'KPITTECH': {}, 'POLYCAB': {} },
+            plots: { 'DIXON': 'line', 'KPITTECH': 'line', 'POLYCAB': 'line' },
+            overlays: { 'DIXON': { 'price': [] }, 'KPITTECH': { 'price': [] }, 'POLYCAB': { 'price': [] } },
+            markers: {},
+            panels: [
+                { instanceId: 'profile_log_price', derivId: 'log_price' },
+                { instanceId: 'profile_roc', derivId: 'roc_log' },
+                { instanceId: 'profile_roc_std', derivId: 'roc_std' },
+                { instanceId: 'profile_roc_stderr', derivId: 'roc_stderr' }
+            ]
+        };
+        renderCharts(mockState);
+    }
+}
+
+document.querySelectorAll('.mode-toggle button').forEach(btn => {
+    btn.addEventListener('click', (e) => switchAppMode(e.target.dataset.mode));
+});
+
+function initScreenerUI() {
+    const derivSelect = document.getElementById('screener-deriv');
+    DERIVATIVES_CONFIG.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = d.name;
+        derivSelect.appendChild(opt);
+    });
+    
+    document.getElementById('btn-run-screener').addEventListener('click', runScreener);
+    document.getElementById('btn-load-screener-panels').addEventListener('click', loadScreenerPanels);
+}
+
+let lastScreenerResults = [];
+
+async function runScreener() {
+    const derivId = document.getElementById('screener-deriv').value;
+    const lookback = parseInt(document.getElementById('screener-lookback').value) || 20;
+    const op = document.getElementById('screener-op').value;
+    const val = parseFloat(document.getElementById('screener-val').value);
+    
+    const dConfig = DERIVATIVES_CONFIG.find(d => d.id === derivId);
+    if (!dConfig) return;
+
+    const progressDiv = document.getElementById('screener-progress');
+    const countSpan = document.getElementById('screener-count');
+    const totalSpan = document.getElementById('screener-total');
+    const tbody = document.getElementById('screener-tbody');
+    
+    progressDiv.style.display = 'block';
+    totalSpan.textContent = TICKERS.length;
+    tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center;">Scanning...</td></tr>';
+    
+    lastScreenerResults = [];
+    let processed = 0;
+    
+    // Process in batches of 20 to avoid overwhelming the browser
+    const BATCH_SIZE = 20;
+    for (let i = 0; i < TICKERS.length; i += BATCH_SIZE) {
+        const batch = TICKERS.slice(i, i + BATCH_SIZE);
+        const promises = batch.map(async tickerObj => {
+            const sym = tickerObj.symbol;
+            // Fake a state to compute the derivative
+            const tempState = { panels: [{ instanceId: 'temp_instance', derivId: derivId }], lookbacks: { [sym]: { 'temp_instance': [lookback] } } };
+            const data = await fetchRealData(sym, 'daily', tempState, tempState); // might need to adjust based on computeDerivatives signature
+            
+            if (data.derivData && data.derivData['temp_instance']) {
+                const series = data.derivData['temp_instance'];
+                if (series.length > 0) {
+                    const lastVal = series[series.length - 1].value;
+                    if (lastVal !== undefined && lastVal !== null) {
+                        let match = false;
+                        if (op === '>' && lastVal > val) match = true;
+                        if (op === '<' && lastVal < val) match = true;
+                        
+                        if (match) {
+                            lastScreenerResults.push({ symbol: sym, name: tickerObj.name, value: lastVal });
+                        }
+                    }
+                }
+            }
+            processed++;
+            countSpan.textContent = processed;
+        });
+        await Promise.all(promises);
+    }
+    
+    progressDiv.style.display = 'none';
+    document.getElementById('screener-results-count').textContent = lastScreenerResults.length;
+    
+    if (lastScreenerResults.length > 0) {
+        document.getElementById('btn-load-screener-panels').style.display = 'inline-block';
+        lastScreenerResults.sort((a, b) => op === '>' ? b.value - a.value : a.value - b.value); // sort best matches first
+        
+        tbody.innerHTML = lastScreenerResults.map(r => `
+            <tr style="border-bottom:1px solid var(--border-color);">
+                <td style="padding:12px; font-weight:bold;">${r.symbol}</td>
+                <td style="padding:12px;">${r.name}</td>
+                <td style="padding:12px; color:var(--accent);">${r.value.toFixed(4)}</td>
+                <td style="padding:12px;">
+                    <button class="drawer-btn" style="padding:4px 8px;" onclick="window.addScreenerStockToChart('${r.symbol}')">+ Add to Charts</button>
+                </td>
+            </tr>
+        `).join('');
+    } else {
+        document.getElementById('btn-load-screener-panels').style.display = 'none';
+        tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center;">No stocks matched the criteria.</td></tr>';
+    }
+}
+
+window.addScreenerStockToChart = function(symbol) {
+    const state = gatherStateFromUI();
+    if (!state.stocks.includes(symbol)) {
+        state.stocks.push(symbol);
+        saveState(state);
+        renderCharts(state);
+    }
+    switchAppMode('charting');
+};
+
+function loadScreenerPanels() {
+    if (lastScreenerResults.length === 0) return;
+    const state = gatherStateFromUI();
+    state.stocks = lastScreenerResults.map(r => r.symbol);
+    saveState(state);
+    renderCharts(state);
+    switchAppMode('charting');
+}
+
+
+// --- PROFILE STUDIO LOGIC ---
+let profileCharts = [];
+
+function renderProfileBlock(symbol, blockData, index) {
+    const gallery = document.getElementById('profile-gallery');
+    
+    // Math
+    const logPriceSeries = [];
+    const rocSeries = [];
+    const stdSeries = [];
+    const stderrSeries = [];
+    const rocWindow = 5;
+    const rocValues = [];
+    
+    let highest = -Infinity;
+    let lowest = Infinity;
+    let reversals = 0;
+    
+    for (let i = 0; i < blockData.length; i++) {
+        const c = blockData[i].close;
+        if (blockData[i].high > highest) highest = blockData[i].high;
+        if (blockData[i].low < lowest) lowest = blockData[i].low;
+        
+        logPriceSeries.push({ time: blockData[i].time, value: Math.log(c) });
+        
+        if (i > 0) {
+            const roc = Math.log(c) - Math.log(blockData[i-1].close);
+            rocValues.push(roc);
+            rocSeries.push({ time: blockData[i].time, value: roc });
+            
+            const dirNow = c > blockData[i-1].close ? 1 : -1;
+            if (i > 1) {
+                const dirPrev = blockData[i-1].close > blockData[i-2].close ? 1 : -1;
+                if (dirNow !== dirPrev) reversals++;
+            }
+        } else {
+            rocValues.push(0);
+        }
+        
+        if (i >= rocWindow) {
+            const window = rocValues.slice(-rocWindow);
+            const mean = window.reduce((a,b) => a+b, 0) / rocWindow;
+            const variance = window.reduce((a,b) => a + Math.pow(b - mean, 2), 0) / rocWindow;
+            const std = Math.sqrt(variance);
+            stdSeries.push({ time: blockData[i].time, value: std });
+            stderrSeries.push({ time: blockData[i].time, value: std / Math.sqrt(rocWindow) });
+        }
+    }
+    
+    const startPrice = blockData[0].close;
+    const endPrice = blockData[blockData.length - 1].close;
+    const outcome = ((endPrice - startPrice) / startPrice) * 100;
+    const amplitude = ((highest - lowest) / lowest) * 100;
+    
+    // HTML Wrapper for the block
+    const wrapper = document.createElement('ul');
+    wrapper.className = 'stock-card';
+    wrapper.style.marginBottom = '24px';
+    
+    const details = document.createElement('details');
+    details.open = true;
+    wrapper.appendChild(details);
+    
+    const header = document.createElement('summary');
+    header.className = 'stock-header';
+    header.innerHTML = `
+        <div style="display:flex; align-items:center;">
+            <span class="stock-title">Block #${index}</span>
+            <span style="background:var(--accent); color:#fff; border-radius:4px; padding:2px 6px; font-size:11px; margin-left:8px;">${symbol}</span>
+            <span style="font-size:12px; font-weight:normal; color:var(--text-muted); margin-left:12px;">${blockData[0].time} to ${blockData[blockData.length-1].time}</span>
+        </div>
+        <div style="display:flex; gap:15px; font-size:12px; font-weight:bold; margin-right:10px;">
+            <div style="color: ${outcome >= 0 ? 'var(--up-color)' : 'var(--down-color)'}">Outcome: ${outcome.toFixed(2)}%</div>
+            <div style="color:var(--text-main)">Amp: ${amplitude.toFixed(2)}%</div>
+            <div style="color:var(--text-main)">Freq: ${reversals}</div>
+        </div>
+    `;
+    details.appendChild(header);
+    
+    // Main UI list container for collapsible panels
+    const listContainer = document.createElement('div'); // In main charts they append li directly to details, but we will append our li's to details
+    gallery.appendChild(wrapper);
+    
+    const chartConfigs = [
+        { data: logPriceSeries, color: '#2962FF', title: 'Log Price' },
+        { data: rocSeries, color: '#E91E63', title: 'ROC (Log Returns)' },
+        { data: stdSeries, color: '#FF9800', title: 'ROC Std Dev (5d)' },
+        { data: stderrSeries, color: '#4CAF50', title: 'ROC Std Error (5d)' }
+    ];
+    
+    let chartInstances = [];
+    
+    chartConfigs.forEach((cfg, i) => {
+        const li = document.createElement('li');
+        li.className = 'chart-panel deriv-panel';
+        
+        li.innerHTML = `
+            <header class="panel-header">
+                <div class="title-and-legend">
+                    <span class="panel-title">${cfg.title}</span>
+                </div>
+                <div class="panel-controls" style="position: relative;">
+                    <button class="btn-icon profile-panel-toggle" title="Minimize">_</button>
+                    <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
+                </div>
+            </header>
+            <div class="chart-container" style="height:150px; position:relative; width:100%;"></div>
+        `;
+        details.appendChild(li);
+        
+        const toggleBtn = li.querySelector('.profile-panel-toggle');
+        toggleBtn.addEventListener('click', () => {
+            li.classList.toggle('minimized');
+            if (li.classList.contains('minimized')) {
+                toggleBtn.textContent = '□';
+            } else {
+                toggleBtn.textContent = '_';
+                window.dispatchEvent(new Event('resize'));
+            }
+        });
+        
+        const cdiv = li.querySelector('.chart-container');
+        const chart = LightweightCharts.createChart(cdiv, {
+            layout: { background: { color: 'transparent' }, textColor: '#d1d4dc' },
+            grid: { vertLines: { color: 'rgba(42, 46, 57, 0.2)' }, horzLines: { color: 'rgba(42, 46, 57, 0.2)' } },
+            timeScale: { visible: false }
+        });
+        const lineSeries = chart.addSeries(LightweightCharts.LineSeries, { color: cfg.color, lineWidth: 2, crosshairMarkerVisible: false, priceLineVisible: false });
+        lineSeries.setData(cfg.data);
+        chart.timeScale().fitContent();
+        profileCharts.push(chart);
+        chartInstances.push(chart);
+    });
+    
+    // Sync crosshairs and scrolling for these 4 charts
+    chartInstances.forEach(sourceChart => {
+        sourceChart.timeScale().subscribeVisibleTimeRangeChange(range => {
+            chartInstances.forEach(targetChart => {
+                if (targetChart !== sourceChart) {
+                    targetChart.timeScale().setVisibleRange(range);
+                }
+            });
+        });
+        
+        sourceChart.subscribeCrosshairMove(param => {
+            chartInstances.forEach(targetChart => {
+                if (targetChart !== sourceChart) {
+                    if (param.time) {
+                        targetChart.setCrosshairPosition(param.price, param.time, targetChart.series()[0]);
+                    } else {
+                        targetChart.clearCrosshairPosition();
+                    }
+                }
+            });
+        });
+    });
+}
+
+// --- PROFILE STUDIO BLOCK EXTRACTION ---
+async function extractProfileBlocks() {
+    const historyDays = parseInt(document.getElementById('profile-history')?.value) || 252;
+    const blockSize = parseInt(document.getElementById('profile-block-size')?.value) || 42;
+    const minBlocks = parseInt(document.getElementById('profile-min-blocks')?.value) || 1;
+    const maxBlocks = parseInt(document.getElementById('profile-max-blocks')?.value) || 10;
+    
+    const checkedBoxes = Array.from(document.querySelectorAll('#dropdown-tickers input:checked')).map(el => el.value);
+    const symbols = checkedBoxes.length > 0 ? checkedBoxes : ['DIXON', 'KPITTECH', 'POLYCAB'];
+    
+    window.VIRTUAL_BLOCKS = {};
+    const virtualTickers = [];
+    let totalBlocks = 0;
+    
+    for (const symbol of symbols) {
+        try {
+            if (totalBlocks >= maxBlocks) break; // Global block limit
+            
+            const dailyData = await fetchRawData(symbol);
+            
+            const historyStart = Math.max(0, dailyData.length - historyDays);
+            const recentData = dailyData.slice(historyStart);
+            let symbolBlocks = 0;
+            
+            for (let i = recentData.length; i >= blockSize && totalBlocks < maxBlocks; i -= blockSize) {
+                const blockSlice = recentData.slice(i - blockSize, i);
+                if (blockSlice.length === 0) continue;
+                
+                symbolBlocks++;
+                totalBlocks++;
+                const blockId = `${symbol}_BLK_${symbolBlocks}`;
+                
+                window.VIRTUAL_BLOCKS[blockId] = {
+                    symbol: symbol,
+                    fullData: dailyData,
+                    startTime: blockSlice[0].time,
+                    endTime: blockSlice[blockSlice.length - 1].time
+                };
+                virtualTickers.push(blockId);
+            }
+        } catch (e) {
+            console.error(`Error fetching ${symbol}`, e);
+        }
+    }
+    
+    const profileState = {
+        historyDays: historyDays,
+        blockSize: blockSize,
+        minBlocks: minBlocks,
+        maxBlocks: maxBlocks,
+        stocks: virtualTickers,
+        timeframes: {},
+        lookbacks: {},
+        plots: {},
+        overlays: {},
+        markers: {},
+        panels: [
+            { instanceId: 'profile_direction', derivId: 'profile_direction' },
+            { instanceId: 'profile_amplitude', derivId: 'profile_amplitude' },
+            { instanceId: 'profile_rhythm', derivId: 'profile_rhythm' },
+            { instanceId: 'profile_regularity', derivId: 'profile_regularity' }
+        ]
+    };
+    
+    virtualTickers.forEach(v => {
+        profileState.timeframes[v] = 'daily';
+        profileState.plots[v] = 'line';
+        profileState.lookbacks[v] = {
+            'profile_direction': [20],
+            'profile_amplitude': [20],
+            'profile_rhythm': [20],
+            'profile_regularity': [20]
+        };
+    });
+    
+    sessionStorage.setItem('PROFILE_STATE', JSON.stringify(profileState));
+    await renderCharts(profileState);
+}
+
+window.extractProfileBlocks = extractProfileBlocks;

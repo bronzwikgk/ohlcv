@@ -361,7 +361,87 @@ export function computeDerivatives(dataset, state = null, ticker = '') {
             };
         });
     });
-    generateSeries('rsi', [14], (lb, instanceId) => {
+    
+    generateSeries('log_price', [0], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        return sourceData.map((p, i) => {
+            if (p <= 0) return { time: timeKeys[i], value: null };
+            return { time: timeKeys[i], value: Math.log(p) };
+        });
+    });
+
+    generateSeries('roc_log', [0], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        return sourceData.map((p, i) => {
+            if (i === 0 || p <= 0 || sourceData[i-1] <= 0) return { time: timeKeys[i], value: null };
+            return { time: timeKeys[i], value: Math.log(p) - Math.log(sourceData[i-1]) };
+        });
+    });
+
+    generateSeries('roc_std', [5, 10, 20], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        const rocValues = sourceData.map((p, i) => {
+            if (i === 0 || p <= 0 || sourceData[i-1] <= 0) return null;
+            return Math.log(p) - Math.log(sourceData[i-1]);
+        });
+        
+        return rocValues.map((roc, i) => {
+            if (i < lb) return { time: timeKeys[i], value: null };
+            
+            let sum = 0;
+            let count = 0;
+            for (let j = 0; j < lb; j++) {
+                if (rocValues[i-j] !== null) {
+                    sum += rocValues[i-j];
+                    count++;
+                }
+            }
+            if (count === 0) return { time: timeKeys[i], value: null };
+            
+            const mean = sum / count;
+            let varianceSum = 0;
+            for (let j = 0; j < lb; j++) {
+                if (rocValues[i-j] !== null) {
+                    varianceSum += Math.pow(rocValues[i-j] - mean, 2);
+                }
+            }
+            const stdDev = Math.sqrt(varianceSum / count);
+            return { time: timeKeys[i], value: stdDev };
+        });
+    });
+
+    generateSeries('roc_stderr', [5, 10, 20], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        const rocValues = sourceData.map((p, i) => {
+            if (i === 0 || p <= 0 || sourceData[i-1] <= 0) return null;
+            return Math.log(p) - Math.log(sourceData[i-1]);
+        });
+        
+        return rocValues.map((roc, i) => {
+            if (i < lb) return { time: timeKeys[i], value: null };
+            
+            let sum = 0;
+            let count = 0;
+            for (let j = 0; j < lb; j++) {
+                if (rocValues[i-j] !== null) {
+                    sum += rocValues[i-j];
+                    count++;
+                }
+            }
+            if (count === 0) return { time: timeKeys[i], value: null };
+            
+            const mean = sum / count;
+            let varianceSum = 0;
+            for (let j = 0; j < lb; j++) {
+                if (rocValues[i-j] !== null) {
+                    varianceSum += Math.pow(rocValues[i-j] - mean, 2);
+                }
+            }
+            const stdDev = Math.sqrt(varianceSum / count);
+            return { time: timeKeys[i], value: stdDev / Math.sqrt(lb) };
+        });
+    });
+generateSeries('rsi', [14], (lb, instanceId) => {
         const sourceData = getSourceData(instanceId);
         let avgGain = 0;
         let avgLoss = 0;
@@ -478,6 +558,77 @@ export function computeDerivatives(dataset, state = null, ticker = '') {
 
     generateSeries('pivot_high', ["5:5"], pivot_high);
     generateSeries('pivot_low', ["5:5"], pivot_low);
+
+    generateSeries('profile_direction', [10, 20, 60], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        return sourceData.map((p, i) => {
+            if (i < lb) return { time: timeKeys[i], value: null };
+            const netChange = sourceData[i] - sourceData[i - lb];
+            let sumAbsChange = 0;
+            for (let j = i - lb + 1; j <= i; j++) {
+                sumAbsChange += Math.abs(sourceData[j] - sourceData[j - 1]);
+            }
+            return { time: timeKeys[i], value: sumAbsChange === 0 ? 0 : (netChange / sumAbsChange) };
+        });
+    });
+
+    generateSeries('profile_amplitude', [10, 20, 60], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        return sourceData.map((p, i) => {
+            if (i < lb) return { time: timeKeys[i], value: null };
+            let min = sourceData[i], max = sourceData[i], sum = 0;
+            for (let j = i - lb + 1; j <= i; j++) {
+                if (sourceData[j] < min) min = sourceData[j];
+                if (sourceData[j] > max) max = sourceData[j];
+                sum += sourceData[j];
+            }
+            const mean = sum / lb;
+            let variance = 0;
+            for (let j = i - lb + 1; j <= i; j++) {
+                variance += Math.pow(sourceData[j] - mean, 2);
+            }
+            const stdDev = Math.sqrt(variance / lb);
+            return { time: timeKeys[i], value: stdDev === 0 ? 0 : (max - min) / stdDev };
+        });
+    });
+
+    generateSeries('profile_rhythm', [10, 20, 60], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        return sourceData.map((p, i) => {
+            if (i < lb) return { time: timeKeys[i], value: null };
+            let reversals = 0;
+            for (let j = i - lb + 2; j <= i; j++) {
+                const prevDiff = sourceData[j-1] - sourceData[j-2];
+                const currDiff = sourceData[j] - sourceData[j-1];
+                if ((prevDiff > 0 && currDiff < 0) || (prevDiff < 0 && currDiff > 0)) {
+                    reversals++;
+                }
+            }
+            return { time: timeKeys[i], value: reversals === 0 ? lb : lb / reversals };
+        });
+    });
+
+    generateSeries('profile_regularity', [10, 20, 60], (lb, instanceId) => {
+        const sourceData = getSourceData(instanceId);
+        return sourceData.map((p, i) => {
+            if (i < lb * 2) return { time: timeKeys[i], value: null };
+            let amplitudes = [];
+            for (let k = 0; k < lb; k++) {
+                let start = i - lb - k + 1;
+                let end = i - k;
+                let min = sourceData[end], max = sourceData[end];
+                for(let j=start; j<=end; j++) {
+                    if (sourceData[j] < min) min = sourceData[j];
+                    if (sourceData[j] > max) max = sourceData[j];
+                }
+                amplitudes.push(max - min);
+            }
+            let meanAmp = amplitudes.reduce((a,b)=>a+b, 0) / amplitudes.length;
+            let variance = amplitudes.reduce((a,b)=>a + Math.pow(b - meanAmp, 2), 0) / amplitudes.length;
+            let stdDev = Math.sqrt(variance);
+            return { time: timeKeys[i], value: stdDev === 0 ? 1 : meanAmp / stdDev };
+        });
+    });
 
     return results;
 }

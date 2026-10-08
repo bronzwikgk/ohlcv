@@ -1,0 +1,90 @@
+9: let debugDiv = document.getElementById('marker-debug');
+12: debugDiv.id = 'marker-debug';
+120: state.markers = state.markers || {};
+130: // Map old lookbacks/sources/markers keyed by derivId to new instanceId
+151: if (state.markers[stock]) {
+152: state.markers[stock].forEach(m => {
+190: markers: {}
+224: markers: currentState.markers || {},
+336: <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Markers ▼</summary>
+338: <div style="font-size:10px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">ADD MARKER TO PRICE CHART</div>
+340: <select class="inspector-input" style="width: 100%;" onchange="window.applyMarkerTemplate(this, '${stockSymbol}', 'price')">
+346: <select class="inspector-input marker-operator" id="marker-op-${stockSymbol}-price" style="width: 45px;"><option value=">">&gt;</option><option value="<">&lt;</option></select>
+347: <input type="text" class="inspector-input marker-threshold" id="marker-val-${stockSymbol}-price" placeholder="Price" style="width: 60px;">
+348: <select class="inspector-input marker-shape" id="marker-shape-${stockSymbol}-price" style="width: 80px;">
+352: <button onclick="window.addMarkerRule('${stockSymbol}', 'price')" class="btn" style="padding: 2px 8px;">Add</button>
+353: <button onclick="window.clearMarkers('${stockSymbol}', 'price')" class="btn danger" style="padding: 2px 8px; margin-left: 4px;">Clear</button>
+355: <div style="font-size:10px; margin-top:12px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">CUSTOM PIVOT MARKER</div>
+361: <button onclick="window.addPivotMarker('${stockSymbol}')" class="btn" style="padding: 2px 8px;">Add Pivot</button>
+363: <div id="markers-list-${stockSymbol}-price" style="font-size:11px;"></div>
+520: <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Markers ▼</summary>
+522: <div style="font-size:10px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">ADD MARKER TO PRICE CHART</div>
+524: <select class="inspector-input" style="width: 100%;" onchange="window.applyMarkerTemplate(this, '${stockSymbol}', '${instanceId}')">
+530: <select class="inspector-input marker-operator" id="marker-op-${stockSymbol}-${instanceId}" style="width: 45px;"><option value=">">&gt;</option><option value="<">&lt;</option></select>
+531: <input type="text" class="inspector-input marker-threshold" id="marker-val-${stockSymbol}-${instanceId}" placeholder="Value" style="width: 60px;">
+532: <select class="inspector-input marker-shape" id="marker-shape-${stockSymbol}-${instanceId}" style="width: 80px;">
+536: <button onclick="window.addMarkerRule('${stockSymbol}', '${instanceId}')" class="btn" style="padding: 2px 8px;">Add</button>
+537: <button onclick="window.clearMarkers('${stockSymbol}', '${instanceId}')" class="btn danger" style="padding: 2px 8px; margin-left: 4px;">Clear</button>
+539: <div style="font-size:10px; margin-top:12px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">CUSTOM PIVOT MARKER</div>
+545: <button onclick="window.addPivotMarker('${stockSymbol}', '${instanceId}')" class="btn" style="padding: 2px 8px;">Add Pivot</button>
+547: <div id="markers-list-${stockSymbol}-${instanceId}" style="font-size:11px;"></div>
+711: // Apply Markers
+712: const markersByPanel = {};
+713: if (state.markers && state.markers[stockSymbol]) {
+715: state.markers[stockSymbol].forEach(rule => {
+829: if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
+830: markersByPanel[targetPanel].push({
+851: if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
+852: markersByPanel[targetPanel].push({
+871: if (!markersByPanel[pId]) markersByPanel[pId] = [];
+873: // Entry Marker
+874: markersByPanel[pId].push({
+877: // Exit Marker
+878: markersByPanel[pId].push({
+885: // Attach markers to the correct charts
+889: Object.keys(markersByPanel).forEach(panelId => {
+901: const markers = markersByPanel[panelId];
+902: markers.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+904: const uniqueMarkers = {};
+905: markers.forEach(m => { uniqueMarkers[m.time] = m; });
+906: const uniqueMarkersArray = Object.values(uniqueMarkers);
+908: debugMsg += `Panel [${panelId}] trying to attach ${uniqueMarkersArray.length} markers.\n`;
+911: if (targetSeries.setMarkers) {
+912: targetSeries.setMarkers(uniqueMarkersArray);
+913: debugMsg += `Panel [${panelId}] setMarkers SUCCESS\n`;
+916: uniqueMarkersArray.forEach(m => {
+927: } else if (LightweightCharts.createSeriesMarkers) {
+928: const markersPrimitive = LightweightCharts.createSeriesMarkers(targetSeries, uniqueMarkersArray);
+930: targetSeries.attachPrimitive(markersPrimitive);
+1746: markers: {}
+1794: // --- MARKERS SYSTEM ---
+1795: window.addMarkerRule = function(stockSymbol, derivId) {
+1796: const op = document.getElementById('marker-op-' + stockSymbol + '-' + derivId).value;
+1797: const val = parseFloat(document.getElementById('marker-val-' + stockSymbol + '-' + derivId).value);
+1798: const shape = document.getElementById('marker-shape-' + stockSymbol + '-' + derivId).value;
+1806: if (!state.markers) state.markers = {};
+1807: if (!state.markers[stockSymbol]) state.markers[stockSymbol] = [];
+1809: state.markers[stockSymbol].push({
+1821: window.addPivotMarker = function(stockSymbol, panelId = 'price') {
+1827: if (!state.markers) state.markers = {};
+1828: if (!state.markers[stockSymbol]) state.markers[stockSymbol] = [];
+1830: state.markers[stockSymbol].push({
+1843: window.removeMarkerRule = function(stockSymbol, index) {
+1845: if (state.markers && state.markers[stockSymbol]) {
+1846: state.markers[stockSymbol].splice(index, 1);
+1852: window.updateMarkerRule = function(stockSymbol, index, opId, valId, shapeId, lbId) {
+1854: if (state.markers && state.markers[stockSymbol]) {
+1855: const rule = state.markers[stockSymbol][index];
+1868: window.clearMarkers = function(stockSymbol, derivId) {
+1870: if (state.markers && state.markers[stockSymbol]) {
+1871: state.markers[stockSymbol] = state.markers[stockSymbol].filter(m => {
+1881: window.applyMarkerTemplate = function(selectElement, stockSymbol, derivId) {
+1886: if (!state.markers) state.markers = {};
+1887: if (!state.markers[stockSymbol]) state.markers[stockSymbol] = [];
+1892: state.markers[stockSymbol] = state.markers[stockSymbol].filter(r =>
+1897: state.markers[stockSymbol].push({
+1911: window.renderActiveMarkers = function(stockSymbol) {
+1913: const rules = (state.markers && state.markers[stockSymbol]) || [];
+1924: const listDiv = document.getElementById('markers-list-' + stockSymbol + '-' + panelId);
+1951: `<button onclick="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')" class="btn" style="padding:2px 4px; font-size:10px;">Upd</button>` +
+1952: `<button onclick="window.removeMarkerRule('${stockSymbol}', ${r.index})" style="background:none; border:none; color:#ff5252; cursor:pointer; font-size:10px; padding:2px;">✕</button>` +

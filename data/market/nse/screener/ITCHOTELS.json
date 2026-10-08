@@ -1,0 +1,397 @@
+{
+ "symbol": "ITCHOTELS",
+ "meta": {
+  "source": "screener.in",
+  "url": "https://www.screener.in/company/ITCHOTELS/",
+  "fetched_at": "2026-10-02T09:08:58+00:00",
+  "schema_version": 1,
+  "fy_end_month": "Mar",
+  "period_key_format": {
+   "annual": "FY<year>-<Mon>, the full fiscal year",
+   "quarterly": "FY<year>-Q<n>-<Mon>, three months ending <Mon>",
+   "shareholding": "<Mon> <year>, point-in-time holding"
+  },
+  "sector_variant": "standard"
+ },
+ "annual": {
+  "FY2024-Mar": {
+   "sales": 2124.0,
+   "expenses": 1371.0,
+   "operating_profit": 753.0,
+   "opm_pct": 35.0,
+   "other_income": 4.0,
+   "interest": 22.0,
+   "depreciation": 196.0,
+   "pbt": 539.0,
+   "tax_pct": 25.0,
+   "net_profit": 404.0,
+   "dividend_payout_pct": 0.0,
+   "cfo": 722.0,
+   "cfi": -542.0,
+   "cff": -177.0,
+   "net_cash_flow": 3.0,
+   "free_cash_flow": 592.0,
+   "cfo_to_op": 112.0,
+   "debtor_days": 22.0,
+   "cash_conversion_cycle": 22.0,
+   "working_capital_days": -114.0,
+   "equity_capital": 83.0,
+   "reserves": 8827.0,
+   "borrowings": 127.0,
+   "other_liabilities": 1333.0,
+   "total_liabilities": 10370.0,
+   "fixed_assets": 5954.0,
+   "cwip": 55.0,
+   "investments": 3850.0,
+   "other_assets": 511.0,
+   "total_assets": 10370.0
+  },
+  "FY2025-Mar": {
+   "sales": 3279.0,
+   "expenses": 2053.0,
+   "operating_profit": 1227.0,
+   "opm_pct": 37.0,
+   "other_income": 49.0,
+   "interest": 45.0,
+   "depreciation": 297.0,
+   "pbt": 934.0,
+   "tax_pct": 25.0,
+   "net_profit": 698.0,
+   "eps_rs": 3.36,
+   "dividend_payout_pct": 0.0,
+   "cfo": 930.0,
+   "cfi": -2335.0,
+   "cff": 1425.0,
+   "net_cash_flow": 20.0,
+   "free_cash_flow": 726.0,
+   "cfo_to_op": 93.0,
+   "debtor_days": 21.0,
+   "cash_conversion_cycle": 21.0,
+   "working_capital_days": -56.0,
+   "roce_pct": 10.0
+  },
+  "FY2026-Mar": {
+   "sales": 3583.0,
+   "expenses": 2243.0,
+   "operating_profit": 1340.0,
+   "opm_pct": 37.0,
+   "other_income": 118.0,
+   "interest": 53.0,
+   "depreciation": 294.0,
+   "pbt": 1111.0,
+   "tax_pct": 25.0,
+   "net_profit": 829.0,
+   "eps_rs": 3.98,
+   "dividend_payout_pct": 25.0,
+   "cfo": 1058.0,
+   "cfi": -1064.0,
+   "cff": 15.0,
+   "net_cash_flow": 8.0,
+   "free_cash_flow": 724.0,
+   "cfo_to_op": 100.0,
+   "debtor_days": 15.0,
+   "cash_conversion_cycle": 15.0,
+   "working_capital_days": -59.0,
+   "roce_pct": 11.0
+  },
+  "TTM": {
+   "sales": 3648.0,
+   "expenses": 2332.0,
+   "operating_profit": 1316.0,
+   "opm_pct": 36.0,
+   "other_income": 138.0,
+   "interest": 11.0,
+   "depreciation": 294.0,
+   "pbt": 1148.0,
+   "net_profit": 857.0,
+   "eps_rs": 4.11
+  }
+ },
+ "quarterly": {
+  "FY2025-Q1-Jun": {
+   "sales": 650.0,
+   "expenses": 440.0,
+   "operating_profit": 210.0,
+   "opm_pct": 32.0,
+   "other_income": 3.0,
+   "interest": 3.0,
+   "depreciation": 75.0,
+   "pbt": 135.0,
+   "tax_pct": 25.0,
+   "net_profit": 102.0
+  },
+  "FY2025-Q2-Sep": {
+   "sales": 709.0,
+   "expenses": 495.0,
+   "operating_profit": 214.0,
+   "opm_pct": 30.0,
+   "other_income": 4.0,
+   "interest": 3.0,
+   "depreciation": 76.0,
+   "pbt": 140.0,
+   "tax_pct": 25.0,
+   "net_profit": 105.0
+  },
+  "FY2025-Q3-Dec": {
+   "sales": 939.0,
+   "expenses": 569.0,
+   "operating_profit": 370.0,
+   "opm_pct": 39.0,
+   "other_income": 11.0,
+   "interest": 3.0,
+   "depreciation": 75.0,
+   "pbt": 304.0,
+   "tax_pct": 25.0,
+   "net_profit": 228.0
+  },
+  "FY2025-Q4-Mar": {
+   "sales": 981.0,
+   "expenses": 587.0,
+   "operating_profit": 395.0,
+   "opm_pct": 40.0,
+   "other_income": 35.0,
+   "interest": 3.0,
+   "depreciation": 72.0,
+   "pbt": 355.0,
+   "tax_pct": 26.0,
+   "net_profit": 264.0,
+   "eps_rs": 1.27,
+   "equity_capital": 208.0,
+   "reserves": 10840.0,
+   "borrowings": 127.0,
+   "other_liabilities": 1348.0,
+   "total_liabilities": 12522.0,
+   "fixed_assets": 5857.0,
+   "cwip": 45.0,
+   "investments": 4616.0,
+   "other_assets": 2004.0,
+   "total_assets": 12522.0
+  },
+  "FY2026-Q1-Jun": {
+   "sales": 744.0,
+   "expenses": 506.0,
+   "operating_profit": 237.0,
+   "opm_pct": 32.0,
+   "other_income": 39.0,
+   "interest": 3.0,
+   "depreciation": 73.0,
+   "pbt": 201.0,
+   "tax_pct": 25.0,
+   "net_profit": 150.0,
+   "eps_rs": 0.72
+  },
+  "FY2026-Q2-Sep": {
+   "sales": 761.0,
+   "expenses": 527.0,
+   "operating_profit": 234.0,
+   "opm_pct": 31.0,
+   "other_income": 45.0,
+   "interest": 3.0,
+   "depreciation": 73.0,
+   "pbt": 203.0,
+   "tax_pct": 25.0,
+   "net_profit": 152.0,
+   "eps_rs": 0.73
+  },
+  "FY2026-Q3-Dec": {
+   "sales": 1052.0,
+   "expenses": 638.0,
+   "operating_profit": 415.0,
+   "opm_pct": 39.0,
+   "other_income": -7.0,
+   "interest": 3.0,
+   "depreciation": 74.0,
+   "pbt": 330.0,
+   "tax_pct": 25.0,
+   "net_profit": 247.0,
+   "eps_rs": 1.18
+  },
+  "FY2026-Q4-Mar": {
+   "sales": 1026.0,
+   "expenses": 622.0,
+   "operating_profit": 404.0,
+   "opm_pct": 39.0,
+   "other_income": 49.0,
+   "interest": 3.0,
+   "depreciation": 74.0,
+   "pbt": 377.0,
+   "tax_pct": 25.0,
+   "net_profit": 281.0,
+   "eps_rs": 1.35,
+   "equity_capital": 208.0,
+   "reserves": 11684.0,
+   "borrowings": 128.0,
+   "other_liabilities": 1372.0,
+   "total_liabilities": 13392.0,
+   "fixed_assets": 5726.0,
+   "cwip": 87.0,
+   "investments": 5791.0,
+   "other_assets": 1788.0,
+   "total_assets": 13392.0
+  },
+  "FY2027-Q1-Jun": {
+   "sales": 808.0,
+   "expenses": 546.0,
+   "operating_profit": 263.0,
+   "opm_pct": 32.0,
+   "other_income": 51.0,
+   "interest": 3.0,
+   "depreciation": 73.0,
+   "pbt": 237.0,
+   "tax_pct": 25.0,
+   "net_profit": 177.0,
+   "eps_rs": 0.85
+  }
+ },
+ "shareholding": {
+  "Mar 2025": {
+   "promoters_pct": 39.88,
+   "fiis_pct": 25.37,
+   "diis_pct": 21.6,
+   "government_pct": 0.02,
+   "public_pct": 13.11,
+   "shareholder_count": 2573732.0
+  },
+  "Jun 2025": {
+   "promoters_pct": 39.85,
+   "fiis_pct": 14.58,
+   "diis_pct": 21.46,
+   "government_pct": 0.02,
+   "public_pct": 24.1,
+   "shareholder_count": 2325723.0
+  },
+  "Sep 2025": {
+   "promoters_pct": 39.85,
+   "fiis_pct": 11.61,
+   "diis_pct": 23.98,
+   "government_pct": 0.02,
+   "public_pct": 24.53,
+   "shareholder_count": 2286422.0
+  }
+ },
+ "cagr": {
+  "1 Year": {
+   "price_cagr_pct": -28.0
+  },
+  "10 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "3 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": 7.0
+  },
+  "5 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "Last Year": {
+   "roe_cagr_pct": 8.0
+  },
+  "TTM": {
+   "sales_cagr_pct": 8.0,
+   "profit_cagr_pct": 20.0
+  }
+ },
+ "analysis": {
+  "pros": [
+   "Company is almost debt free.",
+   "Debtor days have improved from 19.5 to 15.2 days."
+  ],
+  "cons": [
+   "Stock is trading at 2.78 times its book value",
+   "Company has a low return on equity of 6.53% over last 3 years."
+  ]
+ },
+ "documents": {
+  "announcements": [
+   {
+    "title": "Closure of Trading Window",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=c9dca39d-e9f3-4e1a-8578-3b763145de55.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Allotment of ESOP / ESPS",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=d54809d7-53df-42e4-89f2-a636833e1424.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Analyst / Investor Meet - Intimation",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=b6bf48f1-a517-4c25-acd3-8273066346f8.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Analyst / Investor Meet - Intimation",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=d07aae5a-0790-41d0-aed9-85896fc86177.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Acquisition",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=0b8b1d6e-51be-4eff-b17f-c7e9f8b781c6.pdf"
+   }
+  ],
+  "annual_reports": [
+   {
+    "year": "Annual Report 2026",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/73b3dd17-4d81-47fc-a046-295c7587092f.pdf"
+   },
+   {
+    "year": "Annual Report 2025",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/73fe5307-b617-4446-909c-7d4b3d20cc64.pdf"
+   }
+  ],
+  "credit_ratings": [
+   {
+    "title": "Rating update",
+    "date": "1 Apr",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/ITCHotelsLimited_April 01_ 2026_RR_391749.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "6 Jan 2025",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/ITCHotelsLimited_January 06_ 2025_RR_360309.html"
+   }
+  ],
+  "concalls": [
+   {
+    "month": "Jul 2026",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=74e70ebc-f895-4f82-95aa-1fb9c6100574.pdf"
+   },
+   {
+    "month": "May 2026",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=e0e570e5-bd34-4359-bce0-5361071653e5.pdf"
+   },
+   {
+    "month": "Jan 2026",
+    "ppt": "https://www.itchotels.com/content/dam/itc-corporate/investor-relations-and-about-us-updated/pdfs/Investor-Presentation-Q3-25-26.pdf"
+   },
+   {
+    "month": "Jan 2026",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=45b6e2d4-89a4-4ef3-9a07-80c5ddcb5804.pdf"
+   },
+   {
+    "month": "Oct 2025",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=eccd2d1f-feca-42ca-9743-5d311ccd6bf4.pdf"
+   },
+   {
+    "month": "Jul 2025",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=9f1d443f-1174-40c3-b671-dd2a07935125.pdf"
+   },
+   {
+    "month": "May 2025",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=95c73d94-d3ff-47fc-a03e-c58f01a9bce4.pdf"
+   }
+  ]
+ }
+}

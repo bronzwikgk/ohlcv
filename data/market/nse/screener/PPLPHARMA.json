@@ -1,0 +1,714 @@
+{
+ "symbol": "PPLPHARMA",
+ "meta": {
+  "source": "screener.in",
+  "url": "https://www.screener.in/company/PPLPHARMA/",
+  "fetched_at": "2026-10-02T09:09:00+00:00",
+  "schema_version": 1,
+  "fy_end_month": "Mar",
+  "period_key_format": {
+   "annual": "FY<year>-<Mon>, the full fiscal year",
+   "quarterly": "FY<year>-Q<n>-<Mon>, three months ending <Mon>",
+   "shareholding": "<Mon> <year>, point-in-time holding"
+  },
+  "sector_variant": "standard"
+ },
+ "annual": {
+  "FY2021-Mar": {
+   "sales": 2939.0,
+   "expenses": 2320.0,
+   "operating_profit": 619.0,
+   "opm_pct": 21.0,
+   "other_income": 216.0,
+   "interest": 5.0,
+   "depreciation": 144.0,
+   "pbt": 687.0,
+   "tax_pct": 17.0,
+   "net_profit": 572.0,
+   "dividend_payout_pct": 0.0,
+   "cfo": 35.0,
+   "cfi": -4383.0,
+   "cff": 4494.0,
+   "net_cash_flow": 146.0,
+   "free_cash_flow": -20.0,
+   "cfo_to_op": 21.0,
+   "debtor_days": 104.0,
+   "inventory_days": 125.0,
+   "days_payable": 174.0,
+   "cash_conversion_cycle": 56.0,
+   "working_capital_days": 18.0,
+   "equity_capital": 995.0,
+   "reserves": 3106.0,
+   "borrowings": 174.0,
+   "other_liabilities": 1482.0,
+   "total_liabilities": 5757.0,
+   "fixed_assets": 1627.0,
+   "cwip": 121.0,
+   "investments": 1592.0,
+   "other_assets": 2417.0,
+   "total_assets": 5757.0
+  },
+  "FY2022-Mar": {
+   "sales": 3340.0,
+   "expenses": 2864.0,
+   "operating_profit": 476.0,
+   "opm_pct": 14.0,
+   "other_income": 209.0,
+   "interest": 57.0,
+   "depreciation": 165.0,
+   "pbt": 462.0,
+   "tax_pct": 20.0,
+   "net_profit": 368.0,
+   "dividend_payout_pct": 18.0,
+   "cfo": 249.0,
+   "cfi": -1165.0,
+   "cff": 896.0,
+   "net_cash_flow": -19.0,
+   "free_cash_flow": 18.0,
+   "cfo_to_op": 74.0,
+   "debtor_days": 108.0,
+   "inventory_days": 125.0,
+   "days_payable": 151.0,
+   "cash_conversion_cycle": 82.0,
+   "working_capital_days": 38.0,
+   "roce_pct": 10.0,
+   "equity_capital": 1186.0,
+   "reserves": 3937.0,
+   "borrowings": 1164.0,
+   "other_liabilities": 1083.0,
+   "total_liabilities": 7371.0,
+   "fixed_assets": 2439.0,
+   "cwip": 405.0,
+   "investments": 1630.0,
+   "other_assets": 2897.0,
+   "total_assets": 7371.0
+  },
+  "FY2023-Mar": {
+   "sales": 3443.0,
+   "expenses": 3345.0,
+   "operating_profit": 98.0,
+   "opm_pct": 2.8,
+   "other_income": 334.0,
+   "interest": 116.0,
+   "depreciation": 192.0,
+   "pbt": 124.0,
+   "tax_pct": 44.0,
+   "net_profit": 70.0,
+   "eps_rs": 0.53,
+   "dividend_payout_pct": 0.0,
+   "cfo": 72.0,
+   "cfi": -435.0,
+   "cff": 290.0,
+   "net_cash_flow": -73.0,
+   "free_cash_flow": -171.0,
+   "cfo_to_op": 135.0,
+   "debtor_days": 96.0,
+   "inventory_days": 169.0,
+   "days_payable": 157.0,
+   "cash_conversion_cycle": 108.0,
+   "working_capital_days": 25.0,
+   "roce_pct": 4.0,
+   "equity_capital": 1193.0,
+   "reserves": 4068.0,
+   "borrowings": 1649.0,
+   "other_liabilities": 1131.0,
+   "total_liabilities": 8042.0,
+   "fixed_assets": 2602.0,
+   "cwip": 417.0,
+   "investments": 1747.0,
+   "other_assets": 3277.0,
+   "total_assets": 8042.0
+  },
+  "FY2024-Mar": {
+   "sales": 4390.0,
+   "expenses": 3772.0,
+   "operating_profit": 618.0,
+   "opm_pct": 14.0,
+   "other_income": 202.0,
+   "interest": 107.0,
+   "depreciation": 205.0,
+   "pbt": 508.0,
+   "tax_pct": 23.0,
+   "net_profit": 391.0,
+   "eps_rs": 2.96,
+   "dividend_payout_pct": 4.0,
+   "cfo": 358.0,
+   "cfi": -635.0,
+   "cff": 451.0,
+   "net_cash_flow": 175.0,
+   "free_cash_flow": 33.0,
+   "cfo_to_op": 71.0,
+   "debtor_days": 111.0,
+   "inventory_days": 200.0,
+   "days_payable": 192.0,
+   "cash_conversion_cycle": 119.0,
+   "working_capital_days": 63.0,
+   "roce_pct": 8.0
+  },
+  "FY2025-Mar": {
+   "sales": 5286.0,
+   "expenses": 4245.0,
+   "operating_profit": 1040.0,
+   "opm_pct": 20.0,
+   "other_income": 207.0,
+   "interest": 115.0,
+   "depreciation": 222.0,
+   "pbt": 911.0,
+   "tax_pct": 24.0,
+   "net_profit": 691.0,
+   "eps_rs": 5.22,
+   "dividend_payout_pct": 3.0,
+   "cfo": 549.0,
+   "cfi": -552.0,
+   "cff": -62.0,
+   "net_cash_flow": -65.0,
+   "free_cash_flow": 267.0,
+   "cfo_to_op": 75.0,
+   "debtor_days": 115.0,
+   "inventory_days": 196.0,
+   "days_payable": 193.0,
+   "cash_conversion_cycle": 118.0,
+   "working_capital_days": 73.0,
+   "roce_pct": 12.0
+  },
+  "FY2026-Mar": {
+   "sales": 4782.0,
+   "expenses": 4140.0,
+   "operating_profit": 642.0,
+   "opm_pct": 13.0,
+   "other_income": 570.0,
+   "interest": 80.0,
+   "depreciation": 256.0,
+   "pbt": 877.0,
+   "tax_pct": 20.0,
+   "net_profit": 700.0,
+   "eps_rs": 5.27,
+   "dividend_payout_pct": 0.0,
+   "cfo": 1328.0,
+   "cfi": -318.0,
+   "cff": -615.0,
+   "net_cash_flow": 395.0,
+   "free_cash_flow": 1040.0,
+   "cfo_to_op": 225.0,
+   "debtor_days": 107.0,
+   "inventory_days": 330.0,
+   "days_payable": 355.0,
+   "cash_conversion_cycle": 83.0,
+   "working_capital_days": 74.0,
+   "roce_pct": 12.0
+  },
+  "TTM": {
+   "sales": 4937.0,
+   "expenses": 4222.0,
+   "operating_profit": 715.0,
+   "opm_pct": 14.0,
+   "other_income": 504.0,
+   "interest": 73.0,
+   "depreciation": 262.0,
+   "pbt": 884.0,
+   "net_profit": 700.0,
+   "eps_rs": 5.27
+  }
+ },
+ "quarterly": {
+  "FY2024-Q1-Jun": {
+   "sales": 846.0,
+   "expenses": 830.0,
+   "operating_profit": 17.0,
+   "opm_pct": 2.0,
+   "other_income": 27.0,
+   "interest": 34.0,
+   "depreciation": 50.0,
+   "pbt": -41.0,
+   "tax_pct": -18.0,
+   "net_profit": -33.0,
+   "eps_rs": -0.25
+  },
+  "FY2024-Q2-Sep": {
+   "sales": 994.0,
+   "expenses": 908.0,
+   "operating_profit": 86.0,
+   "opm_pct": 9.0,
+   "other_income": 89.0,
+   "interest": 28.0,
+   "depreciation": 51.0,
+   "pbt": 96.0,
+   "tax_pct": 20.0,
+   "net_profit": 77.0,
+   "eps_rs": 0.58
+  },
+  "FY2024-Q3-Dec": {
+   "sales": 1024.0,
+   "expenses": 899.0,
+   "operating_profit": 126.0,
+   "opm_pct": 12.0,
+   "other_income": 33.0,
+   "interest": 17.0,
+   "depreciation": 52.0,
+   "pbt": 90.0,
+   "tax_pct": 17.0,
+   "net_profit": 74.0,
+   "eps_rs": 0.56
+  },
+  "FY2024-Q4-Mar": {
+   "sales": 1525.0,
+   "expenses": 1136.0,
+   "operating_profit": 390.0,
+   "opm_pct": 26.0,
+   "other_income": 53.0,
+   "interest": 28.0,
+   "depreciation": 52.0,
+   "pbt": 363.0,
+   "tax_pct": 25.0,
+   "net_profit": 273.0,
+   "eps_rs": 2.06,
+   "equity_capital": 1323.0,
+   "reserves": 5389.0,
+   "borrowings": 1177.0,
+   "other_liabilities": 1662.0,
+   "total_liabilities": 9551.0,
+   "fixed_assets": 2612.0,
+   "cwip": 533.0,
+   "investments": 1708.0,
+   "other_assets": 4697.0,
+   "total_assets": 9551.0
+  },
+  "FY2025-Q1-Jun": {
+   "sales": 1063.0,
+   "expenses": 912.0,
+   "operating_profit": 152.0,
+   "opm_pct": 14.0,
+   "other_income": 37.0,
+   "interest": 25.0,
+   "depreciation": 52.0,
+   "pbt": 112.0,
+   "tax_pct": 24.0,
+   "net_profit": 85.0,
+   "eps_rs": 0.64
+  },
+  "FY2025-Q2-Sep": {
+   "sales": 1284.0,
+   "expenses": 1032.0,
+   "operating_profit": 253.0,
+   "opm_pct": 20.0,
+   "other_income": 106.0,
+   "interest": 30.0,
+   "depreciation": 54.0,
+   "pbt": 276.0,
+   "tax_pct": 24.0,
+   "net_profit": 210.0,
+   "eps_rs": 1.58
+  },
+  "FY2025-Q3-Dec": {
+   "sales": 1248.0,
+   "expenses": 1029.0,
+   "operating_profit": 219.0,
+   "opm_pct": 18.0,
+   "other_income": 25.0,
+   "interest": 29.0,
+   "depreciation": 55.0,
+   "pbt": 159.0,
+   "tax_pct": 25.0,
+   "net_profit": 119.0,
+   "eps_rs": 0.9
+  },
+  "FY2025-Q4-Mar": {
+   "sales": 1690.0,
+   "expenses": 1273.0,
+   "operating_profit": 417.0,
+   "opm_pct": 25.0,
+   "other_income": 40.0,
+   "interest": 31.0,
+   "depreciation": 61.0,
+   "pbt": 364.0,
+   "tax_pct": 24.0,
+   "net_profit": 277.0,
+   "eps_rs": 2.09,
+   "equity_capital": 1324.0,
+   "reserves": 6128.0,
+   "borrowings": 1243.0,
+   "other_liabilities": 1696.0,
+   "total_liabilities": 10392.0,
+   "fixed_assets": 2894.0,
+   "cwip": 327.0,
+   "investments": 3105.0,
+   "other_assets": 4065.0,
+   "total_assets": 10392.0
+  },
+  "FY2026-Q1-Jun": {
+   "sales": 970.0,
+   "expenses": 926.0,
+   "operating_profit": 44.0,
+   "opm_pct": 4.6,
+   "other_income": 181.0,
+   "interest": 23.0,
+   "depreciation": 59.0,
+   "pbt": 143.0,
+   "tax_pct": 21.0,
+   "net_profit": 113.0,
+   "eps_rs": 0.85
+  },
+  "FY2026-Q2-Sep": {
+   "sales": 1127.0,
+   "expenses": 1000.0,
+   "operating_profit": 127.0,
+   "opm_pct": 11.0,
+   "other_income": 202.0,
+   "interest": 20.0,
+   "depreciation": 61.0,
+   "pbt": 247.0,
+   "tax_pct": 21.0,
+   "net_profit": 196.0,
+   "eps_rs": 1.48
+  },
+  "FY2026-Q3-Dec": {
+   "sales": 1196.0,
+   "expenses": 1029.0,
+   "operating_profit": 167.0,
+   "opm_pct": 14.0,
+   "other_income": 69.0,
+   "interest": 17.0,
+   "depreciation": 65.0,
+   "pbt": 155.0,
+   "tax_pct": 17.0,
+   "net_profit": 129.0,
+   "eps_rs": 0.97
+  },
+  "FY2026-Q4-Mar": {
+   "sales": 1489.0,
+   "expenses": 1186.0,
+   "operating_profit": 303.0,
+   "opm_pct": 20.0,
+   "other_income": 118.0,
+   "interest": 20.0,
+   "depreciation": 70.0,
+   "pbt": 332.0,
+   "tax_pct": 21.0,
+   "net_profit": 262.0,
+   "eps_rs": 1.97,
+   "equity_capital": 1327.0,
+   "reserves": 6814.0,
+   "borrowings": 786.0,
+   "other_liabilities": 2826.0,
+   "total_liabilities": 11753.0,
+   "fixed_assets": 3036.0,
+   "cwip": 221.0,
+   "investments": 3580.0,
+   "other_assets": 4917.0,
+   "total_assets": 11753.0
+  },
+  "FY2027-Q1-Jun": {
+   "sales": 1125.0,
+   "expenses": 1008.0,
+   "operating_profit": 117.0,
+   "opm_pct": 10.0,
+   "other_income": 115.0,
+   "interest": 16.0,
+   "depreciation": 66.0,
+   "pbt": 149.0,
+   "tax_pct": 24.0,
+   "net_profit": 113.0,
+   "eps_rs": 0.85
+  }
+ },
+ "shareholding": {
+  "Sep 2023": {
+   "promoters_pct": 34.78,
+   "fiis_pct": 39.28,
+   "diis_pct": 4.98,
+   "public_pct": 20.57,
+   "others_pct": 0.39,
+   "shareholder_count": 241359.0
+  },
+  "Dec 2023": {
+   "promoters_pct": 35.02,
+   "fiis_pct": 30.58,
+   "diis_pct": 12.12,
+   "public_pct": 21.89,
+   "others_pct": 0.37,
+   "shareholder_count": 297996.0
+  },
+  "Mar 2024": {
+   "promoters_pct": 34.94,
+   "fiis_pct": 31.49,
+   "diis_pct": 14.78,
+   "public_pct": 18.42,
+   "others_pct": 0.34,
+   "shareholder_count": 432843.0
+  },
+  "Jun 2024": {
+   "promoters_pct": 34.85,
+   "fiis_pct": 30.17,
+   "diis_pct": 15.61,
+   "public_pct": 19.01,
+   "others_pct": 0.34,
+   "shareholder_count": 450661.0
+  },
+  "Sep 2024": {
+   "promoters_pct": 34.8,
+   "fiis_pct": 12.51,
+   "diis_pct": 14.57,
+   "public_pct": 37.62,
+   "others_pct": 0.48,
+   "shareholder_count": 461096.0
+  }
+ },
+ "cagr": {
+  "1 Year": {
+   "price_cagr_pct": -1.0
+  },
+  "10 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "3 Years": {
+   "sales_cagr_pct": 12.0,
+   "profit_cagr_pct": 119.0,
+   "price_cagr_pct": 25.0,
+   "roe_cagr_pct": 9.0
+  },
+  "5 Years": {
+   "sales_cagr_pct": 10.0,
+   "profit_cagr_pct": 7.0,
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": 7.0
+  },
+  "Last Year": {
+   "roe_cagr_pct": 10.0
+  },
+  "TTM": {
+   "sales_cagr_pct": -5.0,
+   "profit_cagr_pct": 8.0
+  }
+ },
+ "analysis": {
+  "pros": [
+   "Company has reduced debt."
+  ],
+  "cons": [
+   "Stock is trading at 3.23 times its book value",
+   "The company has delivered a poor sales growth of 10.2% over past five years.",
+   "Company has a low return on equity of 8.84% over last 3 years.",
+   "Earnings include an other income of Rs.504 Cr."
+  ]
+ },
+ "documents": {
+  "announcements": [
+   {
+    "title": "Disclosure Under Regulation 30 Of The SEBI (LODR) Regulations, 2015 - Expiry And Non-Renewal Of Commercial Arrangement With Bayer Pharmaceuticals Private Limited",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=3bfd08d6-3607-4748-b0b4-a350cb6a57e2.pdf"
+   },
+   {
+    "title": "Clarification On News Item Which Appeared In The\n'Www.Thehindubusinessline.Com' Dated September 30, 2026 Captioned 'Ontario Contributes $1.7 Million Investment To Advance Life Sciences Innovation At Piramal Pharma'S Aurora Facility.'",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=7593ce38-dd9b-4040-a8a7-07119489759c.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Change in Management",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=bd1e5cd3-f644-45db-b5a2-934977dec4d3.pdf"
+   },
+   {
+    "title": "Clarification sought from Piramal Pharma Ltd",
+    "description": "",
+    "link": "/company/id/1275345/"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Change in Management",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=402d4ad6-df06-4637-b788-5106a72cfa40.pdf"
+   }
+  ],
+  "annual_reports": [
+   {
+    "year": "Annual Report 2026",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/8a3aabd8-6aef-45b8-aa20-370bc162321a.pdf"
+   },
+   {
+    "year": "Annual Report 2025",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/33c9f38c-0692-4e04-b789-77605f82aa29.pdf"
+   },
+   {
+    "year": "Annual Report 2024",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c09d72ec-f184-4eba-bcc8-93b26b846609.pdf"
+   },
+   {
+    "year": "Annual Report 2023",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/73a532ba-6b75-4bf8-a1b1-469e19ecf065.pdf"
+   }
+  ],
+  "credit_ratings": [
+   {
+    "title": "Rating update",
+    "date": "17 Jul",
+    "source": "care",
+    "link": "https://www.careratings.com/upload/CompanyFiles/PR/202607120758_Piramal_Pharma_Limited.pdf"
+   },
+   {
+    "title": "Rating update",
+    "date": "15 Oct 2025",
+    "source": "icra",
+    "link": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=138358"
+   },
+   {
+    "title": "Rating update",
+    "date": "18 Jul 2025",
+    "source": "care",
+    "link": "https://www.careratings.com/upload/CompanyFiles/PR/202507140759_Piramal_Pharma_Limited.pdf"
+   },
+   {
+    "title": "Rating update",
+    "date": "6 Mar 2025",
+    "source": "care",
+    "link": "https://www.careratings.com/upload/CompanyFiles/PR/202503120359_Piramal_Pharma_Limited.pdf"
+   },
+   {
+    "title": "Rating update",
+    "date": "22 Oct 2024",
+    "source": "icra",
+    "link": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=130614"
+   },
+   {
+    "title": "Rating update",
+    "date": "4 Jul 2024",
+    "source": "care",
+    "link": "https://www.careratings.com/upload/CompanyFiles/PR/202407140749_Piramal_Pharma_Limited.pdf"
+   }
+  ],
+  "concalls": [
+   {
+    "month": "Jul 2026",
+    "transcript": "https://ppl-da-website-new-afd-endpoint-bgd4d0c9egf9g2eq.a01.azurefd.net/media/documents/Q1FY27-Earning-Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=5efe2042-c068-4606-bd7b-731263eaa4e2.pdf",
+    "recording": "https://ppl-da-website-new-afd-endpoint-bgd4d0c9egf9g2eq.a01.azurefd.net/media/documents/10044880.mp3"
+   },
+   {
+    "month": "Apr 2026",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2025-26/Q4FY26_Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=6af1c917-7f6f-4fd7-afa8-d2d922d0d7bd.pdf",
+    "recording": "https://www.piramalpharma.com/assets/download/Investor-Calls/2025-26/10041827.mp3"
+   },
+   {
+    "month": "Jan 2026",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2025-26/Q3FY26_Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=94be2676-fca1-4eeb-9e5c-fa84c33674c3.pdf"
+   },
+   {
+    "month": "Nov 2025",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2025-26/Q2FY26_Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=f67db704-3ad8-48fe-baeb-efaaa2dc2d88.pdf"
+   },
+   {
+    "month": "Oct 2025",
+    "transcript": "https://www.piramalfinance.com/content/dam/piramalfinance/pdf/stakeholder/investor-calls/transcript-piramalfinance-earnings-oct17-2025.pdf"
+   },
+   {
+    "month": "Jul 2025",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=03caf78a-1ca0-4ca9-9e2c-4f8eec46ead1.pdf",
+    "recording": "https://www.piramalpharma.com/assets/download/Investor-Calls/2025-26/10033998.mp3"
+   },
+   {
+    "month": "Jul 2025",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=af25dd79-431c-43a1-99f3-9a6581e97515.pdf"
+   },
+   {
+    "month": "May 2025",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2024-25/Q4FY25_Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=ba18641e-a77f-4d2d-ad62-b50bc644d450.pdf"
+   },
+   {
+    "month": "Feb 2025",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2024-25/PiramalPharma-Earning-29Jan-2025_Upload.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=ee092d7d-2fb3-45e0-8cfd-1cc325533a34.pdf",
+    "recording": "https://www.youtube.com/watch?v=j6dFwVFVySc"
+   },
+   {
+    "month": "Oct 2024",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2024-25/Q2FY25%20Conference%20call%20Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=6b745cfe-e39e-485e-9aad-b2d8615981f3.pdf"
+   },
+   {
+    "month": "Sep 2024",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=c3419ae7-735b-499c-8840-4308d9b6a8a3.pdf"
+   },
+   {
+    "month": "Jul 2024",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2024-25/Q1FY25-Concall-Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=773bd656-ff69-4552-9022-1a324a36e796.pdf",
+    "recording": "https://www.piramalpharma.com/assets/download/Investor-Calls/2024-25/PIR0820240726154149.mp3"
+   },
+   {
+    "month": "Jul 2024",
+    "ppt": "https://www.piramalpharma.com/assets/download/Investor-Presentation/2024-25/PPL_Corporate_Presentation_July%202024.pdf"
+   },
+   {
+    "month": "May 2024",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2023-24/Earnings%20Call%20Q4FY24%20Transcript.pdf",
+    "recording": "https://www.piramalpharma.com/assets/download/Investor%20Calls/2023-2024/PIR0820230804148407.mp3"
+   },
+   {
+    "month": "May 2024",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor%20Calls/2023-2024/Earnings%20Call%20Q4FY24%20Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=e31adf91-163b-483e-8bc5-d031150ad183.pdf"
+   },
+   {
+    "month": "Jan 2024",
+    "transcript": "https://www.piramalpharma.com/assets/download/Investor-Calls/2023-24/Concall%20Transcript.pdf"
+   },
+   {
+    "month": "Jan 2024",
+    "transcript": "https://www.piramalpharmalimited.com/assets/download/Investor%20Calls/2023-2024/Concall%20Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=4e540ef8-21da-4f37-b536-b59da75fe136.pdf"
+   },
+   {
+    "month": "Jan 2024",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=09998dde-6fa7-4362-a05f-36cb577314b1.pdf",
+    "recording": "https://www.piramalpharmalimited.com/assets/download/Investor%20Calls/2023-2024/PIR0820240131150835.mp3"
+   },
+   {
+    "month": "Oct 2023",
+    "transcript": "https://www.piramal.com/wp-content/uploads/2023/10/Q2FY24-Earnings-Call-Transcript.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=eff008fb-5727-4869-a935-3b25ff3d280e.pdf"
+   },
+   {
+    "month": "Oct 2023",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=573fb590-bce6-42d4-9081-615a42319219.pdf"
+   },
+   {
+    "month": "Aug 2023",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=c1ba1620-cbf0-4c99-8932-6d5fb601bb41.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=0a68b299-2d4e-49b0-91be-23c34fa3d132.pdf"
+   },
+   {
+    "month": "May 2023",
+    "transcript": "https://www.piramal.com/wp-content/uploads/2023/05/PiramalPharma-Earnings-25May2023.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=bd13c9bf-657f-4cbb-97a8-fccbf1a1e551.pdf",
+    "recording": "https://www.piramal.com/wp-content/uploads/2023/05/PIR0820230525146944.mp3"
+   },
+   {
+    "month": "May 2023",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=15f5da78-aed7-4b3a-a11f-f18f57b84b80.pdf"
+   },
+   {
+    "month": "Feb 2023",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=f89fd316-2534-49c7-8e0a-f88dcc77a178.pdf",
+    "recording": "https://www.piramal.com/wp-content/uploads/2023/02/PIR0820230209145392.mp3"
+   },
+   {
+    "month": "Jan 2023",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=ab423a6d-29d6-4931-a48e-39f9293fb929.pdf"
+   },
+   {
+    "month": "Nov 2022",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=b2a967d4-a3e8-4799-9372-08075b413bfc.pdf"
+   }
+  ]
+ }
+}

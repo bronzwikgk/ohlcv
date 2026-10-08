@@ -1,0 +1,355 @@
+{
+ "symbol": "ENRIN",
+ "meta": {
+  "source": "screener.in",
+  "url": "https://www.screener.in/company/ENRIN/",
+  "fetched_at": "2026-10-02T09:08:57+00:00",
+  "schema_version": 1,
+  "fy_end_month": "Sep",
+  "period_key_format": {
+   "annual": "FY<year>-<Mon>, the full fiscal year",
+   "quarterly": "FY<year>-Q<n>-<Mon>, three months ending <Mon>",
+   "shareholding": "<Mon> <year>, point-in-time holding"
+  },
+  "sector_variant": "standard"
+ },
+ "annual": {
+  "FY2024-Sep": {
+   "sales": 0.0,
+   "expenses": 0.0,
+   "operating_profit": 0.0,
+   "other_income": 0.0,
+   "interest": 0.0,
+   "depreciation": 0.0,
+   "pbt": 0.0,
+   "tax_pct": 0.0,
+   "net_profit": 0.0,
+   "dividend_payout_pct": 0.0,
+   "cfo": 0.0,
+   "cfi": 0.0,
+   "cff": 0.0,
+   "net_cash_flow": 0.0,
+   "free_cash_flow": 0.0,
+   "cfo_to_op": 0.0,
+   "equity_capital": 0.01,
+   "reserves": 0.0,
+   "borrowings": 0.0,
+   "other_liabilities": 0.0,
+   "total_liabilities": 0.0,
+   "fixed_assets": 0.0,
+   "cwip": 0.0,
+   "investments": 0.0,
+   "other_assets": 0.0,
+   "total_assets": 0.0
+  },
+  "FY2025-Feb": {
+   "sales": 2653.0,
+   "expenses": 2064.0,
+   "operating_profit": 589.0,
+   "opm_pct": 22.0,
+   "other_income": 3.0,
+   "interest": 10.0,
+   "depreciation": 35.0,
+   "pbt": 547.0,
+   "tax_pct": 25.0,
+   "net_profit": 409.0,
+   "dividend_payout_pct": 0.0,
+   "cfo": 103.0,
+   "cfi": -80.0,
+   "cff": -23.0,
+   "net_cash_flow": 0.0,
+   "free_cash_flow": 23.0,
+   "cfo_to_op": 17.0,
+   "debtor_days": 266.0,
+   "cash_conversion_cycle": 266.0,
+   "working_capital_days": 478.0,
+   "equity_capital": 0.0,
+   "reserves": 3782.0,
+   "borrowings": 127.0,
+   "other_liabilities": 3520.0,
+   "total_liabilities": 7428.0,
+   "fixed_assets": 435.0,
+   "cwip": 93.0,
+   "investments": 0.0,
+   "other_assets": 6901.0,
+   "total_assets": 7428.0
+  },
+  "FY2025-Sep": {
+   "sales": 7827.0,
+   "expenses": 6295.0,
+   "operating_profit": 1532.0,
+   "opm_pct": 20.0,
+   "other_income": 98.0,
+   "interest": 39.0,
+   "depreciation": 103.0,
+   "pbt": 1488.0,
+   "tax_pct": 26.0,
+   "net_profit": 1100.0,
+   "eps_rs": 30.89,
+   "dividend_payout_pct": 13.0,
+   "cfo": 3670.0,
+   "cfi": -3483.0,
+   "cff": -55.0,
+   "net_cash_flow": 132.0,
+   "free_cash_flow": 3454.0,
+   "cfo_to_op": 254.0,
+   "debtor_days": 90.0,
+   "cash_conversion_cycle": 90.0,
+   "working_capital_days": 35.0,
+   "roce_pct": 68.0
+  },
+  "TTM": {
+   "sales": 9436.0,
+   "expenses": 7412.0,
+   "operating_profit": 2024.0,
+   "opm_pct": 21.0,
+   "other_income": 137.0,
+   "interest": 30.0,
+   "depreciation": 139.0,
+   "pbt": 1992.0,
+   "net_profit": 1488.0,
+   "eps_rs": 41.79
+  }
+ },
+ "quarterly": {
+  "FY2024-Q2-Mar": {
+   "sales": 0.0,
+   "expenses": 0.0,
+   "operating_profit": 0.0,
+   "other_income": 0.0,
+   "interest": 0.0,
+   "depreciation": 0.0,
+   "pbt": 0.0,
+   "net_profit": 0.0
+  },
+  "FY2024-Q3-Jun": {
+   "sales": 1484.0,
+   "expenses": 1271.0,
+   "operating_profit": 213.0,
+   "opm_pct": 14.0,
+   "other_income": 0.0,
+   "interest": 1.0,
+   "depreciation": 16.0,
+   "pbt": 196.0,
+   "tax_pct": 26.0,
+   "net_profit": 146.0
+  },
+  "FY2025-Q1-Dec": {
+   "sales": 1517.0,
+   "expenses": 1182.0,
+   "operating_profit": 335.0,
+   "opm_pct": 22.0,
+   "other_income": 2.0,
+   "interest": 4.0,
+   "depreciation": 21.0,
+   "pbt": 312.0,
+   "tax_pct": 26.0,
+   "net_profit": 232.0
+  },
+  "FY2025-Q2-Mar": {
+   "sales": 1880.0,
+   "expenses": 1521.0,
+   "operating_profit": 358.0,
+   "opm_pct": 19.0,
+   "other_income": 14.0,
+   "interest": 3.0,
+   "depreciation": 24.0,
+   "pbt": 345.0,
+   "tax_pct": 29.0,
+   "net_profit": 246.0
+  },
+  "FY2025-Q3-Jun": {
+   "sales": 1785.0,
+   "expenses": 1444.0,
+   "operating_profit": 340.0,
+   "opm_pct": 19.0,
+   "other_income": 52.0,
+   "interest": 14.0,
+   "depreciation": 27.0,
+   "pbt": 352.0,
+   "tax_pct": 25.0,
+   "net_profit": 263.0,
+   "eps_rs": 7.38
+  },
+  "FY2025-Q4-Sep": {
+   "sales": 2646.0,
+   "expenses": 2166.0,
+   "operating_profit": 479.0,
+   "opm_pct": 18.0,
+   "other_income": 37.0,
+   "interest": 6.0,
+   "depreciation": 31.0,
+   "pbt": 478.0,
+   "tax_pct": 25.0,
+   "net_profit": 360.0,
+   "eps_rs": 10.1,
+   "equity_capital": 71.0,
+   "reserves": 4310.0,
+   "borrowings": 148.0,
+   "other_liabilities": 5016.0,
+   "total_liabilities": 9545.0,
+   "fixed_assets": 536.0,
+   "cwip": 76.0,
+   "investments": 0.0,
+   "other_assets": 8933.0,
+   "total_assets": 9545.0
+  },
+  "FY2026-Q1-Dec": {
+   "sales": 1911.0,
+   "expenses": 1450.0,
+   "operating_profit": 461.0,
+   "opm_pct": 24.0,
+   "other_income": -3.0,
+   "interest": 7.0,
+   "depreciation": 32.0,
+   "pbt": 418.0,
+   "tax_pct": 25.0,
+   "net_profit": 313.0,
+   "eps_rs": 8.79
+  },
+  "FY2026-Q2-Mar": {
+   "sales": 2394.0,
+   "expenses": 1896.0,
+   "operating_profit": 498.0,
+   "opm_pct": 21.0,
+   "other_income": 46.0,
+   "interest": 7.0,
+   "depreciation": 35.0,
+   "pbt": 502.0,
+   "tax_pct": 25.0,
+   "net_profit": 375.0,
+   "eps_rs": 10.52,
+   "equity_capital": 71.0,
+   "reserves": 4741.0,
+   "borrowings": 216.0,
+   "other_liabilities": 5190.0,
+   "total_liabilities": 10218.0,
+   "fixed_assets": 610.0,
+   "cwip": 116.0,
+   "investments": 0.0,
+   "other_assets": 9492.0,
+   "total_assets": 10218.0
+  },
+  "FY2026-Q3-Jun": {
+   "sales": 2486.0,
+   "expenses": 1900.0,
+   "operating_profit": 586.0,
+   "opm_pct": 24.0,
+   "other_income": 57.0,
+   "interest": 9.0,
+   "depreciation": 40.0,
+   "pbt": 593.0,
+   "tax_pct": 26.0,
+   "net_profit": 441.0,
+   "eps_rs": 12.38
+  }
+ },
+ "shareholding": {
+  "Jun 2025": {
+   "promoters_pct": 75.0,
+   "fiis_pct": 7.59,
+   "diis_pct": 6.62,
+   "public_pct": 10.78,
+   "shareholder_count": 237745.0
+  },
+  "Sep 2025": {
+   "promoters_pct": 75.0,
+   "fiis_pct": 7.72,
+   "diis_pct": 6.44,
+   "public_pct": 10.82,
+   "shareholder_count": 239615.0
+  }
+ },
+ "cagr": {
+  "1 Year": {
+   "price_cagr_pct": -2.0
+  },
+  "10 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "3 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "5 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "Last Year": {
+   "roe_cagr_pct": 50.0
+  },
+  "TTM": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": 368610.0
+  }
+ },
+ "analysis": {
+  "pros": [
+   "Company is almost debt free."
+  ],
+  "cons": [
+   "Stock is trading at 24.7 times its book value"
+  ]
+ },
+ "documents": {
+  "announcements": [
+   {
+    "title": "Closure of Trading Window",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=5626c33d-d11a-48bf-b9e1-b4fda56d90c1.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Analyst / Investor Meet - Intimation",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=e28da1b0-1e30-4c5c-912d-06507c2baee7.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Analyst / Investor Meet - Intimation",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=27c8905c-811c-4e9e-bd6c-696144da0a5c.pdf"
+   },
+   {
+    "title": "Response To The Clarification Sought By BSE Limited",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=58cfc551-132a-4334-b299-087366b3aa07.pdf"
+   },
+   {
+    "title": "Clarification sought from Siemens Energy India Ltd",
+    "description": "",
+    "link": "/company/id/1285506/"
+   }
+  ],
+  "annual_reports": [
+   {
+    "year": "Annual Report 2025",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/742335be-6771-4c87-a4d3-145f4a538475.pdf"
+   }
+  ],
+  "credit_ratings": [],
+  "concalls": [
+   {
+    "month": "Aug 2026",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=8a59a0ba-2cd3-438e-9552-7af8ccc3a714.pdf"
+   },
+   {
+    "month": "May 2026",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=197a7a32-b6e5-4070-98a3-4e6d3b8f22ed.pdf",
+    "ppt": "https://www.siemens-energy-india.com/pdf/seil-h1-fy26-earnings-presentation.pdf"
+   },
+   {
+    "month": "Dec 2025",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=7acc3738-badb-4ac1-aa4a-008b95d573c3.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=68798344-5ea3-477d-b35a-ff403966f0f0.pdf",
+    "recording": "https://youtu.be/wCGGNedVuYU"
+   }
+  ]
+ }
+}

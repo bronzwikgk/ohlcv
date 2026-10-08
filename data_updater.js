@@ -30,13 +30,61 @@ const getLastDateFromCSV = (filePath) => {
     }
 };
 
+// yahoo-finance2 v4 returns the adjusted close as `adjclose` (all lowercase).
+// v1/v2 returned `adjClose`. Reading only the camelCase spelling produced the
+// literal string "undefined" in the Adj Close column of every existing CSV.
+const getAdjClose = (row) => {
+    if (row.adjclose !== undefined && row.adjclose !== null) return row.adjclose;
+    if (row.adjClose !== undefined && row.adjClose !== null) return row.adjClose;
+    if (row.adj_close !== undefined && row.adj_close !== null) return row.adj_close;
+    return undefined;
+};
+
+// Detect the historical "undefined" corruption in an existing CSV.
+// Scans only the first 50 data rows so the check stays cheap on large files.
+const fileHasBrokenAdjClose = (filePath) => {
+    try {
+        const content = fs.readFileSync(filePath, 'utf-8').trim();
+        const lines = content.split('\n').slice(1, 51);
+        for (const line of lines) {
+            const cols = line.split(',');
+            if (cols.length < 6) return true;
+            const adj = cols[5].trim();
+            if (adj === '' || adj === 'undefined' || adj === 'null' || Number.isNaN(Number(adj))) {
+                return true;
+            }
+        }
+        return false;
+    } catch (e) {
+        return true;
+    }
+};
+
 // Convert Yahoo Finance JSON to CSV format
 const convertToCSVFormat = (results, symbol) => {
-    return results.map(row => {
+    const valid = [];
+    let rejected = 0;
+
+    results.forEach(row => {
         const dateStr = formatDate(row.date);
+        const adj = getAdjClose(row);
+
+        // Never emit a row whose adjusted close is missing or non-numeric:
+        // that is exactly how the previous files were corrupted.
+        if (adj === undefined || adj === null || Number.isNaN(Number(adj))) {
+            rejected++;
+            return;
+        }
+        if (row.close === undefined || Number.isNaN(Number(row.close))) {
+            rejected++;
+            return;
+        }
+
         // Format: Date,Open,High,Low,Close,Adj Close,Volume,Symbol
-        return `${dateStr},${row.open},${row.high},${row.low},${row.close},${row.adjClose},${row.volume},${symbol}`;
-    }).join('\n');
+        valid.push(`${dateStr},${row.open},${row.high},${row.low},${row.close},${adj},${row.volume},${symbol}`);
+    });
+
+    return { csv: valid.join('\n'), kept: valid.length, rejected };
 };
 
 async function processStock(symbol) {
@@ -90,17 +138,46 @@ async function processStock(symbol) {
             return;
         }
 
-        const csvContent = convertToCSVFormat(results, symbol);
-        
+        const { csv, kept, rejected } = convertToCSVFormat(results, symbol);
+
+        if (kept === 0) {
+            console.error(`[${symbol}] SKIPPED: no rows had a usable Adj Close (${rejected} rejected). File left untouched.`);
+            return;
+        }
+
+        if (rejected > 0) {
+            console.warn(`[${symbol}] Dropped ${rejected} row(s) missing adjusted close.`);
+        }
+
+        // If the existing file already contains the historical corruption, the
+        // incremental append would preserve it forever. Detect and force a
+        // full re-fetch so the whole file is rewritten cleanly.
+        const needsFullRebuild = exists && fileHasBrokenAdjClose(csvPath);
+        if (needsFullRebuild) {
+            console.log(`[${symbol}] Existing file has an invalid Adj Close column - rebuilding full history.`);
+            queryOptions.period1 = '2000-01-01';
+            const full = await yahooFinance.chart(yfSymbol, queryOptions);
+            const fullResults = full.quotes || [];
+            const rebuilt = convertToCSVFormat(fullResults, symbol);
+            if (rebuilt.kept === 0) {
+                console.error(`[${symbol}] Rebuild produced no usable rows - file left untouched.`);
+                return;
+            }
+            const header = `Date,Open,High,Low,Close,Adj Close,Volume,Symbol\n`;
+            fs.writeFileSync(csvPath, header + rebuilt.csv);
+            console.log(`[${symbol}] Rebuilt ${rebuilt.kept} rows (${rebuilt.rejected} dropped).`);
+            return;
+        }
+
         if (exists) {
             // Append to existing file (with a leading newline)
-            fs.appendFileSync(csvPath, `\n${csvContent}`);
-            console.log(`[${symbol}] Appended ${results.length} new rows.`);
+            fs.appendFileSync(csvPath, `\n${csv}`);
+            console.log(`[${symbol}] Appended ${kept} new rows.`);
         } else {
             // Create new file with headers
             const header = `Date,Open,High,Low,Close,Adj Close,Volume,Symbol\n`;
-            fs.writeFileSync(csvPath, header + csvContent);
-            console.log(`[${symbol}] Created new file with ${results.length} rows.`);
+            fs.writeFileSync(csvPath, header + csv);
+            console.log(`[${symbol}] Created new file with ${kept} rows.`);
         }
     } catch (err) {
         console.error(`[${symbol}] ERROR fetching data:`, err.message);

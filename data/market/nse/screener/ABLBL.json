@@ -1,0 +1,367 @@
+{
+ "symbol": "ABLBL",
+ "meta": {
+  "source": "screener.in",
+  "url": "https://www.screener.in/company/ABLBL/",
+  "fetched_at": "2026-10-02T09:08:55+00:00",
+  "schema_version": 1,
+  "fy_end_month": "Mar",
+  "period_key_format": {
+   "annual": "FY<year>-<Mon>, the full fiscal year",
+   "quarterly": "FY<year>-Q<n>-<Mon>, three months ending <Mon>",
+   "shareholding": "<Mon> <year>, point-in-time holding"
+  },
+  "sector_variant": "standard"
+ },
+ "annual": {
+  "FY2025-Mar": {
+   "sales": 7830.0,
+   "expenses": 6607.0,
+   "operating_profit": 1222.0,
+   "opm_pct": 16.0,
+   "other_income": -21.0,
+   "interest": 408.0,
+   "depreciation": 702.0,
+   "pbt": 91.0,
+   "tax_pct": 24.0,
+   "net_profit": 69.0,
+   "dividend_payout_pct": 0.0,
+   "cfo": 1133.0,
+   "cfi": 49.0,
+   "cff": -1262.0,
+   "net_cash_flow": -79.0,
+   "free_cash_flow": 932.0,
+   "cfo_to_op": 93.0,
+   "debtor_days": 62.0,
+   "inventory_days": 233.0,
+   "days_payable": 235.0,
+   "cash_conversion_cycle": 61.0,
+   "working_capital_days": -14.0
+  },
+  "FY2026-Mar": {
+   "sales": 8373.0,
+   "expenses": 7058.0,
+   "operating_profit": 1316.0,
+   "opm_pct": 16.0,
+   "other_income": 35.0,
+   "interest": 383.0,
+   "depreciation": 788.0,
+   "pbt": 179.0,
+   "tax_pct": 25.0,
+   "net_profit": 135.0,
+   "eps_rs": 1.1,
+   "dividend_payout_pct": 45.0,
+   "cfo": 1166.0,
+   "cfi": -161.0,
+   "cff": -968.0,
+   "net_cash_flow": 36.0,
+   "free_cash_flow": 884.0,
+   "cfo_to_op": 91.0,
+   "debtor_days": 51.0,
+   "inventory_days": 243.0,
+   "days_payable": 234.0,
+   "cash_conversion_cycle": 60.0,
+   "working_capital_days": 8.0,
+   "roce_pct": 14.0
+  },
+  "TTM": {
+   "sales": 8582.0,
+   "expenses": 7246.0,
+   "operating_profit": 1336.0,
+   "opm_pct": 16.0,
+   "other_income": 30.0,
+   "interest": 354.0,
+   "depreciation": 819.0,
+   "pbt": 193.0,
+   "net_profit": 144.0,
+   "eps_rs": 1.19
+  }
+ },
+ "quarterly": {
+  "FY2025-Q1-Jun": {
+   "sales": 1796.0,
+   "expenses": 1526.0,
+   "operating_profit": 269.0,
+   "opm_pct": 15.0,
+   "other_income": 14.0,
+   "interest": 87.0,
+   "depreciation": 162.0,
+   "pbt": 35.0,
+   "tax_pct": 30.0,
+   "net_profit": 25.0
+  },
+  "FY2025-Q2-Sep": {
+   "sales": 1962.0,
+   "expenses": 1680.0,
+   "operating_profit": 282.0,
+   "opm_pct": 14.0,
+   "other_income": -78.0,
+   "interest": 108.0,
+   "depreciation": 174.0,
+   "pbt": -78.0,
+   "tax_pct": -27.0,
+   "net_profit": -56.0
+  },
+  "FY2025-Q3-Dec": {
+   "sales": 2130.0,
+   "expenses": 1798.0,
+   "operating_profit": 332.0,
+   "opm_pct": 16.0,
+   "other_income": 22.0,
+   "interest": 95.0,
+   "depreciation": 175.0,
+   "pbt": 84.0,
+   "tax_pct": 27.0,
+   "net_profit": 61.0
+  },
+  "FY2025-Q4-Mar": {
+   "sales": 1942.0,
+   "expenses": 1634.0,
+   "operating_profit": 307.0,
+   "opm_pct": 16.0,
+   "other_income": 21.0,
+   "interest": 88.0,
+   "depreciation": 187.0,
+   "pbt": 54.0,
+   "tax_pct": 20.0,
+   "net_profit": 43.0,
+   "equity_capital": 0.05,
+   "reserves": 1294.0,
+   "borrowings": 2831.0,
+   "other_liabilities": 4051.0,
+   "total_liabilities": 8177.0,
+   "fixed_assets": 3149.0,
+   "cwip": 12.0,
+   "investments": 152.0,
+   "other_assets": 4864.0,
+   "total_assets": 8177.0
+  },
+  "FY2026-Q1-Jun": {
+   "sales": 1840.0,
+   "expenses": 1581.0,
+   "operating_profit": 260.0,
+   "opm_pct": 14.0,
+   "other_income": 22.0,
+   "interest": 83.0,
+   "depreciation": 171.0,
+   "pbt": 29.0,
+   "tax_pct": 25.0,
+   "net_profit": 21.0,
+   "eps_rs": 0.18
+  },
+  "FY2026-Q2-Sep": {
+   "sales": 2037.0,
+   "expenses": 1725.0,
+   "operating_profit": 312.0,
+   "opm_pct": 15.0,
+   "other_income": 21.0,
+   "interest": 96.0,
+   "depreciation": 207.0,
+   "pbt": 30.0,
+   "tax_pct": 25.0,
+   "net_profit": 23.0,
+   "eps_rs": 0.19
+  },
+  "FY2026-Q3-Dec": {
+   "sales": 2341.0,
+   "expenses": 1936.0,
+   "operating_profit": 405.0,
+   "opm_pct": 17.0,
+   "other_income": -22.0,
+   "interest": 93.0,
+   "depreciation": 202.0,
+   "pbt": 88.0,
+   "tax_pct": 25.0,
+   "net_profit": 66.0,
+   "eps_rs": 0.54
+  },
+  "FY2026-Q4-Mar": {
+   "sales": 2154.0,
+   "expenses": 1843.0,
+   "operating_profit": 311.0,
+   "opm_pct": 14.0,
+   "other_income": 14.0,
+   "interest": 84.0,
+   "depreciation": 208.0,
+   "pbt": 33.0,
+   "tax_pct": 26.0,
+   "net_profit": 24.0,
+   "eps_rs": 0.2,
+   "equity_capital": 1221.0,
+   "reserves": 173.0,
+   "borrowings": 2904.0,
+   "other_liabilities": 4214.0,
+   "total_liabilities": 8511.0,
+   "fixed_assets": 3450.0,
+   "cwip": 43.0,
+   "investments": 55.0,
+   "other_assets": 4963.0,
+   "total_assets": 8511.0
+  },
+  "FY2027-Q1-Jun": {
+   "sales": 2049.0,
+   "expenses": 1741.0,
+   "operating_profit": 307.0,
+   "opm_pct": 15.0,
+   "other_income": 18.0,
+   "interest": 81.0,
+   "depreciation": 202.0,
+   "pbt": 42.0,
+   "tax_pct": 25.0,
+   "net_profit": 31.0,
+   "eps_rs": 0.26
+  }
+ },
+ "shareholding": {
+  "Jun 2025": {
+   "promoters_pct": 46.6,
+   "fiis_pct": 12.78,
+   "diis_pct": 20.24,
+   "public_pct": 19.87,
+   "others_pct": 0.48,
+   "shareholder_count": 266973.0
+  },
+  "Sep 2025": {
+   "promoters_pct": 46.6,
+   "fiis_pct": 12.7,
+   "diis_pct": 20.8,
+   "public_pct": 19.42,
+   "others_pct": 0.48,
+   "shareholder_count": 262354.0
+  }
+ },
+ "cagr": {
+  "1 Year": {
+   "price_cagr_pct": -44.0
+  },
+  "10 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "3 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "5 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "Last Year": {
+   "roe_cagr_pct": 12.0
+  },
+  "TTM": {
+   "sales_cagr_pct": 9.0,
+   "profit_cagr_pct": 8.0
+  }
+ },
+ "analysis": {
+  "pros": [],
+  "cons": [
+   "Stock is trading at 6.52 times its book value",
+   "Company has low interest coverage ratio."
+  ]
+ },
+ "documents": {
+  "announcements": [
+   {
+    "title": "Closure of Trading Window",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=426d0b30-f14c-480f-ba51-723e2efa3bd8.pdf"
+   },
+   {
+    "title": "Intimation of Repayment of Commercial Paper (CP)",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=7caf49ce-c725-47fa-af21-3e9b70bf49f5.pdf"
+   },
+   {
+    "title": "Shareholder Meeting / Postal Ballot-Scrutinizer''s Report",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=75a51f44-45fb-449d-aab5-a70037f12c31.pdf"
+   },
+   {
+    "title": "Shareholder Meeting / Postal Ballot-Outcome of AGM",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=75a69ad4-6730-4140-95ba-0380c78dfa79.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Earnings Call Transcript",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=a5c086b0-9e2e-4d6c-a7ef-221a42423873.pdf"
+   }
+  ],
+  "annual_reports": [
+   {
+    "year": "Annual Report 2026",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/75984f59-6fb1-459a-a74a-6cb594e9b311.pdf"
+   },
+   {
+    "year": "Annual Report 2025",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/0be3ed93-31a6-44b2-9bdb-2a49a442ef0a.pdf"
+   }
+  ],
+  "credit_ratings": [
+   {
+    "title": "Rating update",
+    "date": "5 Mar",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AdityaBirlaLifestyleBrandsLimited_March 05_ 2026_RR_390539.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "9 Dec 2025",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AdityaBirlaLifestyleBrandsLimited_December 09_ 2025_RR_384899.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "29 Oct 2025",
+    "source": "fitch",
+    "link": "https://www.indiaratings.co.in/pressrelease/79789"
+   },
+   {
+    "title": "Rating update",
+    "date": "4 Jun 2025",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AdityaBirlaLifestyleBrandsLimited_June 04_ 2025_RR_369017.html"
+   }
+  ],
+  "concalls": [
+   {
+    "month": "Aug 2026",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=a5c086b0-9e2e-4d6c-a7ef-221a42423873.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=063b0bb3-f0b0-4c09-adf4-01a539a33b66.pdf",
+    "recording": "https://www.ablbl.in/wp-content/uploads/2026/08/Audio-Recording-Q1FY27_ABLBL.mp3"
+   },
+   {
+    "month": "May 2026",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=472b78a3-34af-4e82-b164-ddc4d01f99a8.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=5f9cf651-1294-4d12-bb80-2c724e525587.pdf",
+    "recording": "https://www.ablbl.in/wp-content/uploads/2026/05/Audio-Recording_Q4FY26_ABLBL.mp3"
+   },
+   {
+    "month": "Feb 2026",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=f0fc43d7-0cf3-4cd8-ad84-3341cf3f7d0a.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=861fc9f0-7a7d-407a-a0b7-d1d0bc5b7584.pdf"
+   },
+   {
+    "month": "Nov 2025",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=63fa46d6-934e-4c54-879e-60070181c14e.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=7b7387a0-4849-4d90-ae87-ebd5718fad44.pdf",
+    "recording": "https://youtu.be/wAbPkTNmZxU"
+   },
+   {
+    "month": "Aug 2025",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=6ed70b88-0f97-4104-9463-ceb338b92bba.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=16f8294d-f917-4606-850f-bf522262550d.pdf"
+   }
+  ]
+ }
+}

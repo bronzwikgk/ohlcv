@@ -4,7 +4,7 @@ const path = require('path');
 
 const PORT = 3000;
 const FRONTEND_DIR = path.join(__dirname, '../'); // serve E:\github\ohlcv
-const DATA_DIR = path.join(__dirname, '../data/market/nse/mstock');
+const DATA_DIR = "E:\\data\\ohlcv\\NSE";
 
 const mimeTypes = {
     '.html': 'text/html',
@@ -100,9 +100,59 @@ const server = http.createServer((req, res) => {
         return;
     }
 
+    // Regime Map API
+    if (req.url === '/api/regimes') {
+        const regimePath = "E:\\man-machine\\datalist\\regime_map.json";
+        try {
+            const data = fs.readFileSync(regimePath, 'utf8');
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(data);
+        } catch (e) {
+            res.writeHead(500);
+            res.end(JSON.stringify({ error: "Regime map not found" }));
+        }
+        return;
+    }
+
+    // Strategy Reports API Routes
+    if (req.url.startsWith('/api/reports')) {
+        const urlParams = new URLSearchParams(req.url.split('?')[1]);
+        const reportName = urlParams.get('name');
+        const reportsDir = path.join(FRONTEND_DIR, 'strategies', 'reports');
+        
+        if (!fs.existsSync(reportsDir)) {
+            res.writeHead(404);
+            return res.end(JSON.stringify({ error: 'Reports directory not found' }));
+        }
+
+        if (req.method === 'GET') {
+            if (reportName) {
+                const filePath = path.join(reportsDir, `${reportName}.json`);
+                if (fs.existsSync(filePath)) {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    res.end(fs.readFileSync(filePath));
+                } else {
+                    res.writeHead(404);
+                    res.end(JSON.stringify({ error: 'Report not found' }));
+                }
+            } else {
+                const files = fs.readdirSync(reportsDir).filter(f => f.endsWith('.json')).map(f => f.replace('.json', ''));
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify(files));
+            }
+        }
+        return;
+    }
+
     // Static File Server
     const cleanUrl = req.url.split('?')[0];
-    let filePath = path.join(FRONTEND_DIR, cleanUrl === '/' ? 'ohlcv_app/index.html' : cleanUrl);
+    
+    if (cleanUrl === '/') {
+        res.writeHead(302, { 'Location': '/ohlcv_app/index.html' });
+        return res.end();
+    }
+    
+    let filePath = path.join(FRONTEND_DIR, cleanUrl);
     const extname = String(path.extname(filePath)).toLowerCase();
     const contentType = mimeTypes[extname] || 'application/octet-stream';
 

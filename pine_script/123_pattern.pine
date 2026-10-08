@@ -1,0 +1,128 @@
+//@version=5
+indicator("1-2-3 Pattern Finder (ABC Breakout)", overlay=true, max_lines_count=500, max_labels_count=500)
+
+// ==============================================================================
+// INPUTS
+// ==============================================================================
+grp1 = "Zigzag Settings"
+leftBars = input.int(13, "Pivot Bars Left", group=grp1)
+rightBars = input.int(5, "Pivot Bars Right", group=grp1)
+
+grp2 = "Pattern Rules"
+minABC = input.float(0.50, "Min ABC Ratio", step=0.05, group=grp2)
+maxABC = input.float(0.80, "Max ABC Ratio", step=0.05, group=grp2)
+minAB_ATR = input.float(2.0, "Min AB Size (ATR Multiple)", step=0.5, group=grp2)
+atrLen = input.int(14, "ATR Length", group=grp2)
+
+// ==============================================================================
+// CALCULATIONS
+// ==============================================================================
+atr = ta.atr(atrLen)
+
+// Detect Pivots
+ph = ta.pivothigh(high, leftBars, rightBars)
+pl = ta.pivotlow(low, leftBars, rightBars)
+
+// Arrays to store structural pivot points
+var float[] p_val = array.new_float(0)
+var int[] p_time = array.new_int(0)
+var int[] p_type = array.new_int(0) // 1 = High, -1 = Low
+
+if not na(ph)
+    array.unshift(p_val, ph)
+    array.unshift(p_time, time[rightBars])
+    array.unshift(p_type, 1)
+    if array.size(p_val) > 5
+        array.pop(p_val)
+        array.pop(p_time)
+        array.pop(p_type)
+
+if not na(pl)
+    array.unshift(p_val, pl)
+    array.unshift(p_time, time[rightBars])
+    array.unshift(p_type, -1)
+    if array.size(p_val) > 5
+        array.pop(p_val)
+        array.pop(p_time)
+        array.pop(p_type)
+
+// ==============================================================================
+// PATTERN RECOGNITION
+// ==============================================================================
+bullish_123 = false
+bearish_123 = false
+
+if array.size(p_val) >= 3
+    // Get the last 3 pivots (A, B, C)
+    // C is the most recent (index 0)
+    // B is index 1
+    // A is index 2
+    
+    valC = array.get(p_val, 0)
+    timeC = array.get(p_time, 0)
+    typeC = array.get(p_type, 0)
+    
+    valB = array.get(p_val, 1)
+    timeB = array.get(p_time, 1)
+    typeB = array.get(p_type, 1)
+    
+    valA = array.get(p_val, 2)
+    timeA = array.get(p_time, 2)
+    typeA = array.get(p_type, 2)
+    
+    // Check Bullish 1-2-3 (A=Low, B=High, C=Higher Low)
+    if (typeA == -1 and typeB == 1 and typeC == -1) // Correct sequence
+        if (valC > valA) // C is Higher Low
+            if (valB > valA and valB > valC) // B is Highest
+                ab_size = valB - valA
+                bc_size = valB - valC
+                retracement = bc_size / ab_size
+                
+                // Rules validation
+                if (retracement >= minABC and retracement <= maxABC)
+                    if (ab_size >= (atr[rightBars] * minAB_ATR))
+                        bullish_123 := true
+
+    // Check Bearish 1-2-3 (A=High, B=Low, C=Lower High)
+    if (typeA == 1 and typeB == -1 and typeC == 1) // Correct sequence
+        if (valC < valA) // C is Lower High
+            if (valB < valA and valB < valC) // B is Lowest
+                ab_size = valA - valB
+                bc_size = valC - valB
+                retracement = bc_size / ab_size
+                
+                // Rules validation
+                if (retracement >= minABC and retracement <= maxABC)
+                    if (ab_size >= (atr[rightBars] * minAB_ATR))
+                        bearish_123 := true
+
+// ==============================================================================
+// VISUALIZATION
+// ==============================================================================
+// We only draw when a new pivot C is confirmed (which is exactly at bar_index == rightBars after pivot)
+var line lineAB = na
+var line lineBC = na
+var line lineAC = na
+
+if bullish_123 or bearish_123
+    valA = array.get(p_val, 2)
+    timeA = array.get(p_time, 2)
+    valB = array.get(p_val, 1)
+    timeB = array.get(p_time, 1)
+    valC = array.get(p_val, 0)
+    timeC = array.get(p_time, 0)
+    
+    c_color = bullish_123 ? color.new(color.green, 0) : color.new(color.red, 0)
+    
+    // Draw ZigZag lines for the pattern
+    line.new(timeA, valA, timeB, valB, xloc.bar_time, color=c_color, width=2)
+    line.new(timeB, valB, timeC, valC, xloc.bar_time, color=c_color, width=2)
+    line.new(timeA, valA, timeC, valC, xloc.bar_time, color=color.new(c_color, 50), width=1, style=line.style_dashed)
+    
+    // Labels
+    label.new(timeA, valA, "A", xloc.bar_time, color=color.new(color.white,100), textcolor=c_color, style=bullish_123 ? label.style_label_up : label.style_label_down, size=size.small)
+    label.new(timeB, valB, "B", xloc.bar_time, color=color.new(color.white,100), textcolor=c_color, style=bullish_123 ? label.style_label_down : label.style_label_up, size=size.small)
+    label.new(timeC, valC, "C", xloc.bar_time, color=color.new(color.white,100), textcolor=c_color, style=bullish_123 ? label.style_label_up : label.style_label_down, size=size.small)
+
+    // Alert
+    alert(bullish_123 ? "Bullish 1-2-3 Pattern Confirmed" : "Bearish 1-2-3 Pattern Confirmed", alert.freq_once_per_bar_close)

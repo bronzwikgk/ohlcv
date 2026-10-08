@@ -314,5 +314,112 @@ export const DERIVATIVES_CONFIG = [
             allow_smoothing: false,
             allow_custom_source: true
         }
-    }
+    },
+    // --- PROFILE DERIVATIVES ---
+    {
+        id: "profile_direction",
+        name: "Profile: Direction (D)",
+        category: "profile",
+        what_is_it: "Signed Efficiency Ratio. Measures net direction and efficiency.",
+        calculation: "(Price - Price N-Days Ago) / Sum of Absolute Daily Changes",
+        interpretation: "+1 is straight up, -1 is straight down, 0 is sideways.",
+        usage: "Used for the D component of the Minimal Profile.",
+        config: {
+            requires_source: false,
+            lookback_options: [10, 20, 60],
+            default_lookback: 20,
+            allow_smoothing: true,
+            fixed_scale: { min: -1.0, max: 1.0 },
+            reference_lines: [
+                { price: 0, color: 'rgba(0, 0, 0, 0.8)', title: 'Zero', style: 0 }
+            ]
+        }
+    },
+    {
+        id: "profile_amplitude",
+        name: "Profile: Amplitude (A)",
+        category: "profile",
+        what_is_it: "Normalized size of moves.",
+        calculation: "(Max - Min) / Standard Deviation of Price",
+        interpretation: "High values mean large moves relative to normal volatility.",
+        usage: "Used for the A component of the Minimal Profile.",
+        config: {
+            requires_source: false,
+            lookback_options: [10, 20, 60],
+            default_lookback: 20,
+            allow_smoothing: true
+        }
+    },
+    {
+        id: "profile_rhythm",
+        name: "Profile: Rhythm (R)",
+        category: "profile",
+        what_is_it: "Speed of cycles.",
+        calculation: "Approximated as the lookback period divided by the number of trend reversals.",
+        interpretation: "High values mean slow cycles, low values mean fast choppy cycles.",
+        usage: "Used for the R component of the Minimal Profile.",
+        config: {
+            requires_source: false,
+            lookback_options: [10, 20, 60],
+            default_lookback: 20,
+            allow_smoothing: true
+        }
+    },
+    {
+        id: "profile_regularity",
+        name: "Profile: Regularity (G)",
+        category: "profile",
+        what_is_it: "Consistency of moves.",
+        calculation: "Average Amplitude / StdDev of Amplitude (approximated).",
+        interpretation: "High values mean regular rhythmic moves, low values mean erratic noise.",
+        usage: "Used for the G component of the Minimal Profile.",
+        config: {
+            requires_source: false,
+            lookback_options: [10, 20, 60],
+            default_lookback: 20,
+            allow_smoothing: true
+        }
+    },
+
+    // --- PROFILE STUDIO DERIVATIVES ---
+    {
+        id: "log_price",
+        name: "Log Price",
+        category: "profile",
+        what_is_it: "Natural Logarithm of the closing price.",
+        calculation: "ln(Close)",
+        interpretation: "Provides uniformity in percentage volatility across different price ranges.",
+        usage: "Base for Profile analysis.",
+        config: { requires_source: false, lookback_options: [], default_lookback: 0, allow_smoothing: false }
+    },
+    {
+        id: "roc_log",
+        name: "Rate of Change (Log Price)",
+        category: "profile",
+        what_is_it: "Daily difference in Log Price.",
+        calculation: "LogPrice[t] - LogPrice[t-1]",
+        interpretation: "Shows daily percentage momentum.",
+        usage: "Base for noise calculation.",
+        config: { requires_source: false, lookback_options: [], default_lookback: 0, allow_smoothing: false }
+    },
+    {
+        id: "roc_std",
+        name: "Std Dev of ROC (Noise)",
+        category: "profile",
+        what_is_it: "Rolling standard deviation of ROC(Log).",
+        calculation: "StdDev(ROC, Lookback)",
+        interpretation: "Spikes indicate choppy/volatile profiles. Flat means smooth momentum.",
+        usage: "Profile classification.",
+        config: { requires_source: false, lookback_options: [5, 10, 20], default_lookback: 5, allow_smoothing: false }
+    },
+    {
+        id: "roc_stderr",
+        name: "Std Error of ROC",
+        category: "profile",
+        what_is_it: "Standard Error of the rolling ROC.",
+        calculation: "StdDev(ROC) / sqrt(Lookback)",
+        interpretation: "Normalized noise size.",
+        usage: "Profile classification.",
+        config: { requires_source: false, lookback_options: [5, 10, 20], default_lookback: 5, allow_smoothing: false }
+    },
 ];

@@ -1,0 +1,77 @@
+{
+    "strategy_name": "Pure Market Structure (Adjusted 3-Stock 2-Year)",
+    "strategy_code": "import pandas as pd\nimport numpy as np\nimport os\nimport json\nimport datetime\nimport warnings\nwarnings.filterwarnings('ignore')\n\ndef get_pivots(df, window=2):\n    highs = []\n    lows = []\n    for i in range(2, len(df) - 1):\n        curr = df.loc[i, 'Adj Close']\n        if curr > df.loc[i-1, 'Adj Close'] and curr > df.loc[i-2, 'Adj Close'] and curr > df.loc[i+1, 'Adj Close']:\n            highs.append({'index': i, 'price': curr})\n        if curr < df.loc[i-1, 'Adj Close'] and curr < df.loc[i-2, 'Adj Close'] and curr < df.loc[i+1, 'Adj Close']:\n            lows.append({'index': i, 'price': curr})\n    return highs, lows\n\ndef test_structure(filepath):\n    try:\n        df = pd.read_csv(filepath)\n    except:\n        return 0, 0, 0, 0, []\n        \n    date_col = 'Date' if 'Date' in df.columns else 'time' if 'time' in df.columns else df.columns[0]\n    df[date_col] = pd.to_datetime(df[date_col])\n    \n    # Filter to last 2 years only\n    df = df[df[date_col] >= (df[date_col].max() - pd.DateOffset(years=2))]\n    df = df.sort_values(date_col).reset_index(drop=True)\n    \n    df['Adj Close'] = pd.to_numeric(df['Adj Close'], errors='coerce')\n    df.dropna(subset=['Adj Close'], inplace=True)\n    df.reset_index(drop=True, inplace=True)\n    \n    df['roc_15'] = df['Adj Close'].pct_change(15) * 100\n    df['candle_size'] = df['Adj Close'].pct_change(1) * 100\n    \n    delta = df['Adj Close'].diff()\n    gain = delta.where(delta > 0, 0)\n    loss = -delta.where(delta < 0, 0)\n    avg_gain = gain.rolling(14).mean()\n    avg_loss = loss.rolling(14).mean()\n    rs = avg_gain / avg_loss\n    df['rsi_14'] = 100 - (100 / (1 + rs))\n    \n    highs, lows = get_pivots(df, window=2)\n    \n    df['pivot_h'] = np.nan\n    df['pivot_l'] = np.nan\n    for h in highs: df.loc[h['index'], 'pivot_h'] = h['price']\n    for l in lows: df.loc[l['index'], 'pivot_l'] = l['price']\n    \n    df['last_h'] = df['pivot_h'].ffill()\n    df['last_l'] = df['pivot_l'].ffill()\n    \n    trade_returns = []\n    trade_records = []\n    in_trade = False\n    entry_price = 0\n    entry_time = None\n    entry_roc = 0\n    entry_rsi = 0\n    entry_candle = 0\n    days_held = 0\n    \n    trend_state = 0\n    prev_h = 0\n    prev_l = 0\n    \n    for i in range(10, len(df)):\n        curr_close = df.loc[i, 'Adj Close']\n        if in_trade: days_held += 1\n        \n        if not np.isnan(df.loc[i-1, 'pivot_h']):\n            current_h = df.loc[i-1, 'pivot_h']\n            if current_h > prev_h and prev_h != 0:\n                pass \n            elif current_h < prev_h and prev_h != 0:\n                if trend_state == 1: trend_state = -1\n            prev_h = current_h\n            \n        if not np.isnan(df.loc[i-1, 'pivot_l']):\n            current_l = df.loc[i-1, 'pivot_l']\n            if current_l > prev_l and prev_l != 0:\n                if df['last_h'].iloc[i] > df['last_h'].iloc[i-5]: \n                    trend_state = 1\n            elif current_l < prev_l and prev_l != 0:\n                trend_state = -1\n            prev_l = current_l\n\n        if in_trade:\n            # INSTANT KILL LOGIC\n            roc_negative = df.loc[i, 'roc_15'] < 0\n            close_below_hl = curr_close < df.loc[i, 'last_l']\n            time_stop = days_held >= 7 and curr_close < entry_price\n            \n            if trend_state == -1 or close_below_hl or time_stop:\n                profit = (curr_close / entry_price) - 1\n                \n                if close_below_hl: exit_reason = 'structure_violation'\n                elif time_stop: exit_reason = 'time_stop'\n                else: exit_reason = 'trend_break'\n                \n                exit_time = df.loc[i, date_col].strftime('%Y-%m-%d')\n                trade_returns.append(profit)\n                trade_records.append({\n                    'entry_time': entry_time,\n                    'entry_price': entry_price,\n                    'entry_roc': entry_roc,\n                    'entry_rsi': entry_rsi,\n                    'entry_candle': entry_candle,\n                    'exit_time': exit_time,\n                    'exit_price': curr_close,\n                    'profit': profit,\n                    'exit_reason': exit_reason,\n                    'days_held': days_held\n                })\n                in_trade = False\n        else:\n            if trend_state == 1 and curr_close > df.loc[i, 'last_h']:\n                # Momentum and Exhaustion Filters\n                if df.loc[i, 'rsi_14'] > 68 and df.loc[i, 'candle_size'] < 2.5:\n                    in_trade = True\n                    entry_price = curr_close\n                    entry_roc = df.loc[i, 'roc_15']\n                    entry_rsi = df.loc[i, 'rsi_14']\n                    entry_candle = df.loc[i, 'candle_size']\n                    entry_time = df.loc[i, date_col].strftime('%Y-%m-%d')\n                    days_held = 0\n                \n    if len(trade_returns) == 0:\n        return 0, 0, 0, 0, []\n        \n    trades = np.array(trade_returns)\n    wins = trades[trades > 0]\n    win_rate = (len(wins) / len(trades)) * 100\n    avg_return = np.mean(trades) * 100\n    \n    return len(trades), win_rate, avg_return, 0, trade_records\n\nif __name__ == '__main__':\n    data_dir = r\"D:\\0dot1_Aug_2016_master\\data\\mstock_mtf_daily_data\"\n    stocks = [f for f in os.listdir(data_dir) if f.endswith('.csv')][:3]\n    \n    print(f\"Testing Pure Market Structure Strategy across {len(stocks)} stocks for the last 2 years using Adj Close...\")\n    \n    total_trades = 0\n    total_wins = 0\n    sum_rets = 0\n    \n    all_losses = []\n    all_wins = []\n    all_trades = {}\n    \n    for s in stocks:\n        fp = os.path.join(data_dir, s)\n        stock_name = s.replace('.csv', '')\n        trades, wr, ret, dd, records = test_structure(fp)\n        \n        if trades > 0:\n            total_trades += trades\n            total_wins += trades * (wr / 100)\n            sum_rets += trades * ret\n            all_trades[stock_name] = records\n            for r in records:\n                if r['profit'] < 0:\n                    all_losses.append(r)\n                else:\n                    all_wins.append(r)\n            \n    if total_trades > 0:\n        print(\"\\n\" + \"=\"*75)\n        print(\"OVERALL PORTFOLIO PERFORMANCE (3 STOCKS, 2 YEARS)\")\n        print(\"=\"*75)\n        print(f\"Total Trades : {total_trades}\")\n        print(f\"Win Rate     : {(total_wins/total_trades)*100:.1f}%\")\n        print(f\"Avg Return   : {sum_rets/total_trades:.2f}% per trade\")\n        \n        # Diagnostics\n        print(\"\\n\" + \"=\"*75)\n        print(\"DIAGNOSTICS: WHERE ARE WE LOSING?\")\n        print(\"=\"*75)\n        \n        sv_exits = [r for r in all_losses if r['exit_reason'] == 'structure_violation']\n        ts_exits = [r for r in all_losses if r['exit_reason'] == 'time_stop']\n        tb_exits = [r for r in all_losses if r['exit_reason'] == 'trend_break']\n        \n        avg_loss = np.mean([r['profit'] for r in all_losses]) * 100 if all_losses else 0\n        avg_win = np.mean([r['profit'] for r in all_wins]) * 100 if all_wins else 0\n        \n        avg_days_losing = np.mean([r['days_held'] for r in all_losses]) if all_losses else 0\n        avg_days_winning = np.mean([r['days_held'] for r in all_wins]) if all_wins else 0\n        \n        avg_roc_losing = np.mean([r['entry_roc'] for r in all_losses]) if all_losses else 0\n        avg_roc_winning = np.mean([r['entry_roc'] for r in all_wins]) if all_wins else 0\n        \n        avg_rsi_losing = np.mean([r['entry_rsi'] for r in all_losses if not np.isnan(r['entry_rsi'])]) if all_losses else 0\n        avg_rsi_winning = np.mean([r['entry_rsi'] for r in all_wins if not np.isnan(r['entry_rsi'])]) if all_wins else 0\n        \n        avg_candle_losing = np.mean([r['entry_candle'] for r in all_losses]) if all_losses else 0\n        avg_candle_winning = np.mean([r['entry_candle'] for r in all_wins]) if all_wins else 0\n        \n        print(f\"Total Losing Trades: {len(all_losses)}\")\n        if all_losses:\n            print(f\"  - Exited via Structure Violation (Instant Kill) : {len(sv_exits)} ({len(sv_exits)/len(all_losses)*100:.1f}%)\")\n            print(f\"  - Exited via Time Stop (7-day rule)             : {len(ts_exits)} ({len(ts_exits)/len(all_losses)*100:.1f}%)\")\n            print(f\"  - Exited via Trend Break (Normal Pivot Confirm) : {len(tb_exits)} ({len(tb_exits)/len(all_losses)*100:.1f}%)\")\n        print(f\"\\nAverage Loss Size: {avg_loss:.2f}%\")\n        if avg_loss != 0:\n            print(f\"Average Win Size : {avg_win:.2f}% (Reward/Risk Ratio: {abs(avg_win/avg_loss):.2f})\")\n        print(f\"\\nAverage Days Held (Losers) : {avg_days_losing:.1f} days\")\n        print(f\"Average Days Held (Winners): {avg_days_winning:.1f} days\")\n        print(f\"\\nAverage ROC Momentum at Entry (Losers) : {avg_roc_losing:.2f}%\")\n        print(f\"Average ROC Momentum at Entry (Winners): {avg_roc_winning:.2f}%\")\n        print(f\"\\nAverage RSI at Entry (Losers) : {avg_rsi_losing:.1f}\")\n        print(f\"Average RSI at Entry (Winners): {avg_rsi_winning:.1f}\")\n        print(f\"\\nAverage Candle Size at Entry (Losers) : +{avg_candle_losing:.2f}%\")\n        print(f\"Average Candle Size at Entry (Winners): +{avg_candle_winning:.2f}%\")\n        \n        # Dump the new bundle\n        with open(__file__, 'r') as f:\n            strategy_code = f.read()\n            \n        bundle = {\n            'strategy_name': 'Pure Market Structure (Adjusted 3-Stock 2-Year)',\n            'strategy_code': strategy_code,\n            'results_summary': {\n                'total_trades': total_trades,\n                'win_rate': round((total_wins/total_trades)*100, 2),\n                'avg_return_percent': round(sum_rets/total_trades, 2)\n            },\n            'trade_log': all_trades\n        }\n        \n        out_path = r\"E:\\github\\ohlcv\\strategies\\reports\\market_structure_adjusted_3_stocks.json\"\n        with open(out_path, 'w') as f:\n            json.dump(bundle, f, indent=4)\n        print(f\"\\nSaved report to: {out_path}\")\n    else:\n        print(\"No trades triggered.\")\n",
+    "results_summary": {
+        "total_trades": 5,
+        "win_rate": 60.0,
+        "avg_return_percent": 0.31
+    },
+    "trade_log": {
+        "360ONE": [
+            {
+                "entry_time": "2025-11-27",
+                "entry_price": 1159.866943359375,
+                "entry_roc": 9.21175284677691,
+                "entry_rsi": 75.00003051173054,
+                "entry_candle": 1.443474502766695,
+                "exit_time": "2025-12-08",
+                "exit_price": 1121.6885986328125,
+                "profit": -0.03291614175673019,
+                "exit_reason": "time_stop",
+                "days_held": 7
+            }
+        ],
+        "3MINDIA": [
+            {
+                "entry_time": "2025-03-21",
+                "entry_price": 27646.43359375,
+                "entry_roc": 7.788915182342171,
+                "entry_rsi": 69.23068104283252,
+                "entry_candle": 1.988017052456592,
+                "exit_time": "2025-04-04",
+                "exit_price": 27450.1953125,
+                "profit": -0.007098140907923933,
+                "exit_reason": "time_stop",
+                "days_held": 9
+            },
+            {
+                "entry_time": "2025-07-15",
+                "entry_price": 28839.7578125,
+                "entry_roc": 4.733416982241523,
+                "entry_rsi": 77.87611250824907,
+                "entry_candle": 0.23577131133163398,
+                "exit_time": "2025-07-31",
+                "exit_price": 30315.953125,
+                "profit": 0.051186120289129944,
+                "exit_reason": "trend_break",
+                "days_held": 12
+            },
+            {
+                "entry_time": "2025-11-10",
+                "entry_price": 35510.72265625,
+                "entry_roc": 22.554858521067423,
+                "entry_rsi": 86.99887651925238,
+                "entry_candle": 1.250705717500722,
+                "exit_time": "2025-11-17",
+                "exit_price": 35614.22265625,
+                "profit": 0.002914612608757583,
+                "exit_reason": "trend_break",
+                "days_held": 5
+            }
+        ],
+        "AADHARHFC": [
+            {
+                "entry_time": "2025-04-15",
+                "entry_price": 467.7000122070313,
+                "entry_roc": 8.792746882347902,
+                "entry_rsi": 68.12116521881529,
+                "entry_candle": 0.9279280032764792,
+                "exit_time": "2025-04-24",
+                "exit_price": 468.3500061035156,
+                "profit": 0.0013897666870203995,
+                "exit_reason": "structure_violation",
+                "days_held": 6
+            }
+        ]
+    }
+}

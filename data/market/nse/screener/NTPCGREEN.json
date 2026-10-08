@@ -1,0 +1,454 @@
+{
+ "symbol": "NTPCGREEN",
+ "meta": {
+  "source": "screener.in",
+  "url": "https://www.screener.in/company/NTPCGREEN/",
+  "fetched_at": "2026-10-02T09:08:59+00:00",
+  "schema_version": 1,
+  "fy_end_month": "Mar",
+  "period_key_format": {
+   "annual": "FY<year>-<Mon>, the full fiscal year",
+   "quarterly": "FY<year>-Q<n>-<Mon>, three months ending <Mon>",
+   "shareholding": "<Mon> <year>, point-in-time holding"
+  },
+  "sector_variant": "standard"
+ },
+ "annual": {
+  "FY2023-Mar": {
+   "sales": 170.0,
+   "expenses": 14.0,
+   "operating_profit": 155.0,
+   "opm_pct": 91.0,
+   "other_income": 1.0,
+   "interest": 50.0,
+   "depreciation": 50.0,
+   "pbt": 56.0,
+   "tax_pct": -209.0,
+   "net_profit": 174.0,
+   "eps_rs": 0.37,
+   "dividend_payout_pct": 0.0,
+   "cfo": 38.0,
+   "cfi": -9777.0,
+   "cff": 9749.0,
+   "net_cash_flow": 10.0,
+   "free_cash_flow": 35.0,
+   "cfo_to_op": 24.0,
+   "debtor_days": 700.0,
+   "cash_conversion_cycle": 700.0,
+   "working_capital_days": -8312.0,
+   "equity_capital": 4720.0,
+   "reserves": 174.0,
+   "borrowings": 5174.0,
+   "other_liabilities": 6811.0,
+   "total_liabilities": 16879.0,
+   "fixed_assets": 14000.0,
+   "cwip": 902.0,
+   "investments": 1094.0,
+   "other_assets": 882.0,
+   "total_assets": 16879.0
+  },
+  "FY2024-Mar": {
+   "sales": 1951.0,
+   "expenses": 203.0,
+   "operating_profit": 1748.0,
+   "opm_pct": 90.0,
+   "other_income": 78.0,
+   "interest": 679.0,
+   "depreciation": 633.0,
+   "pbt": 513.0,
+   "tax_pct": 28.0,
+   "net_profit": 370.0,
+   "eps_rs": 0.65,
+   "dividend_payout_pct": 0.0,
+   "cfo": 1605.0,
+   "cfi": -4922.0,
+   "cff": 3420.0,
+   "net_cash_flow": 103.0,
+   "free_cash_flow": -3121.0,
+   "cfo_to_op": 92.0,
+   "debtor_days": 131.0,
+   "cash_conversion_cycle": 131.0,
+   "working_capital_days": -196.0,
+   "roce_pct": 10.0
+  },
+  "FY2025-Mar": {
+   "sales": 2023.0,
+   "expenses": 281.0,
+   "operating_profit": 1741.0,
+   "opm_pct": 86.0,
+   "other_income": 251.0,
+   "interest": 657.0,
+   "depreciation": 667.0,
+   "pbt": 668.0,
+   "tax_pct": 27.0,
+   "net_profit": 489.0,
+   "eps_rs": 0.58,
+   "dividend_payout_pct": 0.0,
+   "cfo": 1888.0,
+   "cfi": -13013.0,
+   "cff": 11013.0,
+   "net_cash_flow": -113.0,
+   "free_cash_flow": 1145.0,
+   "cfo_to_op": 109.0,
+   "debtor_days": 86.0,
+   "cash_conversion_cycle": 86.0,
+   "working_capital_days": -170.0,
+   "roce_pct": 6.0
+  },
+  "FY2026-Mar": {
+   "sales": 1967.0,
+   "expenses": 299.0,
+   "operating_profit": 1667.0,
+   "opm_pct": 85.0,
+   "other_income": 177.0,
+   "interest": 628.0,
+   "depreciation": 667.0,
+   "pbt": 550.0,
+   "tax_pct": 26.0,
+   "net_profit": 406.0,
+   "eps_rs": 0.48,
+   "dividend_payout_pct": 0.0,
+   "cfo": 1773.0,
+   "cfi": -1932.0,
+   "cff": 236.0,
+   "net_cash_flow": 78.0,
+   "free_cash_flow": 1436.0,
+   "cfo_to_op": 107.0,
+   "debtor_days": 59.0,
+   "cash_conversion_cycle": 59.0,
+   "working_capital_days": -155.0,
+   "roce_pct": 4.0
+  },
+  "TTM": {
+   "sales": 1977.0,
+   "expenses": 298.0,
+   "operating_profit": 1679.0,
+   "opm_pct": 85.0,
+   "other_income": 136.0,
+   "interest": 617.0,
+   "depreciation": 664.0,
+   "pbt": 534.0,
+   "net_profit": 394.0,
+   "eps_rs": 0.46
+  }
+ },
+ "quarterly": {
+  "FY2024-Q3-Dec": {
+   "sales": 443.0,
+   "expenses": 49.0,
+   "operating_profit": 394.0,
+   "opm_pct": 89.0,
+   "other_income": 17.0,
+   "interest": 171.0,
+   "depreciation": 157.0,
+   "pbt": 83.0,
+   "tax_pct": 30.0,
+   "net_profit": 59.0,
+   "eps_rs": 0.12
+  },
+  "FY2024-Q4-Mar": {
+   "sales": 500.0,
+   "expenses": 59.0,
+   "operating_profit": 441.0,
+   "opm_pct": 88.0,
+   "other_income": 47.0,
+   "interest": 172.0,
+   "depreciation": 165.0,
+   "pbt": 150.0,
+   "tax_pct": 31.0,
+   "net_profit": 104.0,
+   "eps_rs": 0.18,
+   "equity_capital": 5720.0,
+   "reserves": 545.0,
+   "borrowings": 8294.0,
+   "other_liabilities": 3764.0,
+   "total_liabilities": 18322.0,
+   "fixed_assets": 15184.0,
+   "cwip": 284.0,
+   "investments": 1445.0,
+   "other_assets": 1409.0,
+   "total_assets": 18322.0
+  },
+  "FY2025-Q1-Jun": {
+   "sales": 544.0,
+   "expenses": 58.0,
+   "operating_profit": 486.0,
+   "opm_pct": 89.0,
+   "other_income": 20.0,
+   "interest": 165.0,
+   "depreciation": 165.0,
+   "pbt": 176.0,
+   "tax_pct": 26.0,
+   "net_profit": 131.0,
+   "eps_rs": 0.23
+  },
+  "FY2025-Q2-Sep": {
+   "sales": 469.0,
+   "expenses": 70.0,
+   "operating_profit": 399.0,
+   "opm_pct": 85.0,
+   "other_income": 23.0,
+   "interest": 167.0,
+   "depreciation": 164.0,
+   "pbt": 90.0,
+   "tax_pct": 29.0,
+   "net_profit": 64.0,
+   "eps_rs": 0.09
+  },
+  "FY2025-Q3-Dec": {
+   "sales": 461.0,
+   "expenses": 76.0,
+   "operating_profit": 385.0,
+   "opm_pct": 83.0,
+   "other_income": 70.0,
+   "interest": 164.0,
+   "depreciation": 168.0,
+   "pbt": 123.0,
+   "tax_pct": 27.0,
+   "net_profit": 89.0,
+   "eps_rs": 0.11
+  },
+  "FY2025-Q4-Mar": {
+   "sales": 549.0,
+   "expenses": 77.0,
+   "operating_profit": 472.0,
+   "opm_pct": 86.0,
+   "other_income": 138.0,
+   "interest": 161.0,
+   "depreciation": 170.0,
+   "pbt": 279.0,
+   "tax_pct": 26.0,
+   "net_profit": 205.0,
+   "eps_rs": 0.24,
+   "equity_capital": 8426.0,
+   "reserves": 10060.0,
+   "borrowings": 8204.0,
+   "other_liabilities": 3735.0,
+   "total_liabilities": 30426.0,
+   "fixed_assets": 15300.0,
+   "cwip": 39.0,
+   "investments": 10792.0,
+   "other_assets": 4295.0,
+   "total_assets": 30426.0
+  },
+  "FY2026-Q1-Jun": {
+   "sales": 560.0,
+   "expenses": 79.0,
+   "operating_profit": 481.0,
+   "opm_pct": 86.0,
+   "other_income": 71.0,
+   "interest": 164.0,
+   "depreciation": 167.0,
+   "pbt": 222.0,
+   "tax_pct": 26.0,
+   "net_profit": 165.0,
+   "eps_rs": 0.2
+  },
+  "FY2026-Q2-Sep": {
+   "sales": 461.0,
+   "expenses": 67.0,
+   "operating_profit": 394.0,
+   "opm_pct": 86.0,
+   "other_income": 44.0,
+   "interest": 150.0,
+   "depreciation": 167.0,
+   "pbt": 121.0,
+   "tax_pct": 29.0,
+   "net_profit": 86.0,
+   "eps_rs": 0.1
+  },
+  "FY2026-Q3-Dec": {
+   "sales": 447.0,
+   "expenses": 74.0,
+   "operating_profit": 373.0,
+   "opm_pct": 83.0,
+   "other_income": 27.0,
+   "interest": 153.0,
+   "depreciation": 167.0,
+   "pbt": 80.0,
+   "tax_pct": 24.0,
+   "net_profit": 60.0,
+   "eps_rs": 0.07
+  },
+  "FY2026-Q4-Mar": {
+   "sales": 499.0,
+   "expenses": 81.0,
+   "operating_profit": 418.0,
+   "opm_pct": 84.0,
+   "other_income": 34.0,
+   "interest": 159.0,
+   "depreciation": 167.0,
+   "pbt": 127.0,
+   "tax_pct": 26.0,
+   "net_profit": 94.0,
+   "eps_rs": 0.11,
+   "equity_capital": 8426.0,
+   "reserves": 10466.0,
+   "borrowings": 9025.0,
+   "other_liabilities": 3675.0,
+   "total_liabilities": 31592.0,
+   "fixed_assets": 14601.0,
+   "cwip": 101.0,
+   "investments": 14709.0,
+   "other_assets": 2182.0,
+   "total_assets": 31592.0
+  },
+  "FY2027-Q1-Jun": {
+   "sales": 570.0,
+   "expenses": 77.0,
+   "operating_profit": 494.0,
+   "opm_pct": 87.0,
+   "other_income": 31.0,
+   "interest": 155.0,
+   "depreciation": 163.0,
+   "pbt": 206.0,
+   "tax_pct": 26.0,
+   "net_profit": 153.0,
+   "eps_rs": 0.18
+  }
+ },
+ "shareholding": {
+  "Dec 2024": {
+   "promoters_pct": 89.01,
+   "fiis_pct": 1.98,
+   "diis_pct": 4.87,
+   "public_pct": 4.14,
+   "shareholder_count": 1407563.0
+  },
+  "Mar 2025": {
+   "promoters_pct": 89.01,
+   "fiis_pct": 1.61,
+   "diis_pct": 5.07,
+   "public_pct": 4.3,
+   "shareholder_count": 1301463.0
+  },
+  "Jun 2025": {
+   "promoters_pct": 89.01,
+   "fiis_pct": 1.67,
+   "diis_pct": 5.21,
+   "public_pct": 4.12,
+   "shareholder_count": 1230466.0
+  }
+ },
+ "cagr": {
+  "1 Year": {
+   "price_cagr_pct": -7.0
+  },
+  "10 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "3 Years": {
+   "sales_cagr_pct": 126.0,
+   "profit_cagr_pct": 33.0,
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": 3.0
+  },
+  "5 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "Last Year": {
+   "roe_cagr_pct": 2.0
+  },
+  "TTM": {
+   "sales_cagr_pct": -3.0,
+   "profit_cagr_pct": -25.0
+  }
+ },
+ "analysis": {
+  "pros": [
+   "Debtor days have improved from 92.1 to 59.0 days."
+  ],
+  "cons": [
+   "Stock is trading at 4.06 times its book value",
+   "Though the company is reporting repeated profits, it is not paying out dividend",
+   "Company has low interest coverage ratio.",
+   "Company has a low return on equity of 3.45% over last 3 years."
+  ]
+ },
+ "documents": {
+  "announcements": [
+   {
+    "title": "Declaration Of Commercial Operation Of Project Sixteen Renewable Power Private Limited, A Step-Down Subsidiary Of Our Joint Venture ONGC NTPC Green Private Limited.",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=220d0ed8-e214-42ae-98b9-2d1f249090d5.pdf"
+   },
+   {
+    "title": "Declaration Of Commercial Operations",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=1cb74576-eb09-4c99-a45f-baf41754bfeb.pdf"
+   },
+   {
+    "title": "Declaration Of Commercial Operations",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=2447fee4-1f71-46e9-bc06-df3966619947.pdf"
+   },
+   {
+    "title": "Closure of Trading Window",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=8688eae0-0214-4d12-82cc-dd2b7dc86688.pdf"
+   },
+   {
+    "title": "NTPC Green Energy Limited Has informed About Declaration Of Commercial Operation Of NTPC Renewable Energy Limited, A Wholly Owned Subsidiary W.E.F. 00:00 Hrs Of 22.09.2026",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=b741f034-cdcd-4301-82ae-c9e7ad905390.pdf"
+   }
+  ],
+  "annual_reports": [
+   {
+    "year": "Annual Report 2026",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/a92a4df5-d24b-4161-b195-0f5a7997ff05.pdf"
+   },
+   {
+    "year": "Annual Report 2025",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/24491623-2828-49b8-85d4-b7a3a5ed19e4.pdf"
+   }
+  ],
+  "credit_ratings": [
+   {
+    "title": "Rating update",
+    "date": "17 Jun",
+    "source": "fitch",
+    "link": "https://www.indiaratings.co.in/pressrelease/83457"
+   },
+   {
+    "title": "Rating update",
+    "date": "2 Jun",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/NTPCGreenEnergyLimited_June 02_ 2026_RR_397730.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "18 Jun 2025",
+    "source": "fitch",
+    "link": "https://www.indiaratings.co.in/pressrelease/76973"
+   },
+   {
+    "title": "Rating update",
+    "date": "2 Jun 2025",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/NTPCGreenEnergyLimited_June 02_ 2025_RR_367293.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "28 Mar 2025",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/NTPCGreenEnergyLimited_March 28_ 2025_RR_366409.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "21 Feb 2025",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/NTPCGreenEnergyLimited_February 21_ 2025_RR_363521.html"
+   }
+  ],
+  "concalls": []
+ }
+}

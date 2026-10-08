@@ -1,0 +1,2405 @@
+{
+    "strategy_name": "Pure Market Structure (v4)",
+    "strategy_code": "import pandas as pd\nimport numpy as np\nimport os\nimport json\nimport warnings\nwarnings.filterwarnings('ignore')\n\ndef get_pivots(df, window=2):\n    highs = []\n    lows = []\n    for i in range(2, len(df) - 1):\n        curr = df.loc[i, 'Close']\n        if curr > df.loc[i-1, 'Close'] and curr > df.loc[i-2, 'Close'] and curr > df.loc[i+1, 'Close']:\n            highs.append({'index': i, 'price': curr})\n        if curr < df.loc[i-1, 'Close'] and curr < df.loc[i-2, 'Close'] and curr < df.loc[i+1, 'Close']:\n            lows.append({'index': i, 'price': curr})\n    return highs, lows\n\ndef test_structure(filepath):\n    try:\n        df = pd.read_csv(filepath)\n    except:\n        return 0, 0, 0, 0, []\n        \n    date_col = 'Date' if 'Date' in df.columns else 'time' if 'time' in df.columns else df.columns[0]\n    df[date_col] = pd.to_datetime(df[date_col])\n    df = df.sort_values(date_col).reset_index(drop=True)\n    \n    df['roc_15'] = df['Close'].pct_change(15) * 100\n    \n    highs, lows = get_pivots(df, window=2)\n    \n    df['pivot_h'] = np.nan\n    df['pivot_l'] = np.nan\n    for h in highs: df.loc[h['index'], 'pivot_h'] = h['price']\n    for l in lows: df.loc[l['index'], 'pivot_l'] = l['price']\n    \n    df['last_h'] = df['pivot_h'].ffill()\n    df['last_l'] = df['pivot_l'].ffill()\n    \n    trade_returns = []\n    trade_records = []\n    in_trade = False\n    entry_price = 0\n    entry_time = None\n    days_held = 0\n    \n    trend_state = 0\n    prev_h = 0\n    prev_l = 0\n    \n    for i in range(10, len(df)):\n        curr_close = df.loc[i, 'Close']\n        if in_trade: days_held += 1\n        \n        if not np.isnan(df.loc[i-1, 'pivot_h']):\n            current_h = df.loc[i-1, 'pivot_h']\n            if current_h > prev_h and prev_h != 0:\n                pass \n            elif current_h < prev_h and prev_h != 0:\n                if trend_state == 1: trend_state = -1\n            prev_h = current_h\n            \n        if not np.isnan(df.loc[i-1, 'pivot_l']):\n            current_l = df.loc[i-1, 'pivot_l']\n            if current_l > prev_l and prev_l != 0:\n                if df['last_h'].iloc[i] > df['last_h'].iloc[i-5]: \n                    trend_state = 1\n            elif current_l < prev_l and prev_l != 0:\n                trend_state = -1\n            prev_l = current_l\n\n        if in_trade:\n            # INSTANT KILL LOGIC to prevent slow bleeds\n            roc_negative = df.loc[i, 'roc_15'] < 0\n            close_below_hl = curr_close < df.loc[i, 'last_l']\n            time_stop = days_held >= 7 and curr_close < entry_price\n            \n            if trend_state == -1 or close_below_hl or time_stop:\n                profit = (curr_close / entry_price) - 1\n                \n                if close_below_hl: exit_reason = 'structure_violation'\n                elif time_stop: exit_reason = 'time_stop'\n                else: exit_reason = 'trend_break'\n                \n                exit_time = df.loc[i, date_col].strftime('%Y-%m-%d')\n                trade_returns.append(profit)\n                trade_records.append({\n                    'entry_time': entry_time,\n                    'entry_price': entry_price,\n                    'exit_time': exit_time,\n                    'exit_price': curr_close,\n                    'profit': profit,\n                    'exit_reason': exit_reason,\n                    'days_held': days_held\n                })\n                in_trade = False\n        else:\n            if trend_state == 1 and curr_close > df.loc[i, 'last_h']:\n                in_trade = True\n                entry_price = curr_close\n                entry_time = df.loc[i, date_col].strftime('%Y-%m-%d')\n                days_held = 0\n                \n    if len(trade_returns) == 0:\n        return 0, 0, 0, 0, []\n        \n    trades = np.array(trade_returns)\n    wins = trades[trades > 0]\n    win_rate = (len(wins) / len(trades)) * 100\n    avg_return = np.mean(trades) * 100\n    \n    return len(trades), win_rate, avg_return, 0, trade_records\n\nif __name__ == '__main__':\n    data_dir = r\"E:\\github\\ohlcv\\data\\market\\nse\\mstock\"\n    stocks = [f for f in os.listdir(data_dir) if f.endswith('.csv')]\n    \n    print(f\"Testing Pure Market Structure Strategy across {len(stocks)} stocks...\")\n    print(\"This may take 1-2 minutes...\")\n    \n    total_trades = 0\n    total_wins = 0\n    sum_rets = 0\n    \n    all_losses = []\n    all_wins = []\n    \n    for s in stocks:\n        fp = os.path.join(data_dir, s)\n        trades, wr, ret, dd, records = test_structure(fp)\n        if trades > 0:\n            total_trades += trades\n            total_wins += trades * (wr / 100)\n            sum_rets += trades * ret\n            for r in records:\n                if r['profit'] < 0:\n                    all_losses.append(r)\n                else:\n                    all_wins.append(r)\n            \n    if total_trades > 0:\n        print(\"\\n\" + \"=\"*75)\n        print(\"OVERALL PORTFOLIO PERFORMANCE (ALL STOCKS)\")\n        print(\"=\"*75)\n        print(f\"Total Trades : {total_trades}\")\n        print(f\"Win Rate     : {(total_wins/total_trades)*100:.1f}%\")\n        print(f\"Avg Return   : {sum_rets/total_trades:.2f}% per trade\")\n        \n        # Diagnostics\n        print(\"\\n\" + \"=\"*75)\n        print(\"DIAGNOSTICS: WHERE ARE WE LOSING?\")\n        print(\"=\"*75)\n        \n        sl_exits = [r for r in all_losses if r['exit_reason'] == 'stop_loss']\n        tb_exits = [r for r in all_losses if r['exit_reason'] == 'trend_break']\n        \n        avg_loss = np.mean([r['profit'] for r in all_losses]) * 100\n        avg_win = np.mean([r['profit'] for r in all_wins]) * 100\n        \n        avg_days_losing = np.mean([r['days_held'] for r in all_losses])\n        avg_days_winning = np.mean([r['days_held'] for r in all_wins])\n        \n        print(f\"Total Losing Trades: {len(all_losses)}\")\n        print(f\"  - Exited via Stop Loss   (Hard Hit)   : {len(sl_exits)} ({len(sl_exits)/len(all_losses)*100:.1f}%)\")\n        print(f\"  - Exited via Trend Break (Slow Bleed) : {len(tb_exits)} ({len(tb_exits)/len(all_losses)*100:.1f}%)\")\n        print(f\"\\nAverage Loss Size: {avg_loss:.2f}%\")\n        print(f\"Average Win Size : {avg_win:.2f}% (Reward/Risk Ratio: {abs(avg_win/avg_loss):.2f})\")\n        print(f\"\\nAverage Days Held (Losers) : {avg_days_losing:.1f} days\")\n        print(f\"Average Days Held (Winners): {avg_days_winning:.1f} days\")\n",
+    "results_summary": {
+        "total_trades": 298,
+        "win_rate": 63.76,
+        "avg_return_percent": 5.06
+    },
+    "trade_log": {
+        "GLENMARK": [
+            {
+                "entry_time": "2002-11-01",
+                "entry_price": 1.0839999914169312,
+                "exit_time": "2002-11-14",
+                "exit_price": 1.0449999570846558,
+                "profit": -0.035977891735310075,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2002-12-05",
+                "entry_price": 1.0674999952316284,
+                "exit_time": "2002-12-11",
+                "exit_price": 1.0549999475479126,
+                "profit": -0.011709646594427858,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-02-13",
+                "entry_price": 19.2450008392334,
+                "exit_time": "2004-02-24",
+                "exit_price": 19.149999618530277,
+                "profit": -0.004936410317501694,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-07-14",
+                "entry_price": 19.1875,
+                "exit_time": "2004-08-03",
+                "exit_price": 19.9375,
+                "profit": 0.039087947882736174,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-08-10",
+                "entry_price": 20.50749969482422,
+                "exit_time": "2004-09-15",
+                "exit_price": 22.7450008392334,
+                "profit": 0.10910648190690408,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-12-30",
+                "entry_price": 55.09999847412109,
+                "exit_time": "2005-01-13",
+                "exit_price": 62.869998931884766,
+                "profit": 0.14101634615131675,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-09-12",
+                "entry_price": 73.19999694824219,
+                "exit_time": "2005-09-26",
+                "exit_price": 80.01249694824219,
+                "profit": 0.09306694377073454,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-06-27",
+                "entry_price": 68.7125015258789,
+                "exit_time": "2006-07-20",
+                "exit_price": 78.5250015258789,
+                "profit": 0.14280516328319615,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-10-27",
+                "entry_price": 101.1875,
+                "exit_time": "2006-11-21",
+                "exit_price": 136.1125030517578,
+                "profit": 0.34515135813966946,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-12-21",
+                "entry_price": 154.77499389648438,
+                "exit_time": "2007-01-02",
+                "exit_price": 151.33999633789062,
+                "profit": -0.02219349180456842,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-05-22",
+                "entry_price": 170.2899932861328,
+                "exit_time": "2007-05-31",
+                "exit_price": 175.89999389648438,
+                "profit": 0.032943806632990125,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-07-12",
+                "entry_price": 174.97500610351562,
+                "exit_time": "2007-07-31",
+                "exit_price": 171.875,
+                "profit": -0.01771685095231057,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-09-10",
+                "entry_price": 367.3500061035156,
+                "exit_time": "2007-10-09",
+                "exit_price": 409.6000061035156,
+                "profit": 0.11501292853686351,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2008-04-15",
+                "entry_price": 532.7000122070312,
+                "exit_time": "2008-05-14",
+                "exit_price": 661.0,
+                "profit": 0.2408484791682446,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-04-06",
+                "entry_price": 178.3000030517578,
+                "exit_time": "2009-04-27",
+                "exit_price": 199.3000030517578,
+                "profit": 0.11777902210076818,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-09-25",
+                "entry_price": 227.3000030517578,
+                "exit_time": "2009-10-21",
+                "exit_price": 240.0,
+                "profit": 0.0558732810282907,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-06-22",
+                "entry_price": 273.45001220703125,
+                "exit_time": "2010-07-02",
+                "exit_price": 275.3500061035156,
+                "profit": 0.006948231163529384,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-07-26",
+                "entry_price": 284.79998779296875,
+                "exit_time": "2010-07-29",
+                "exit_price": 271.79998779296875,
+                "profit": -0.0456460693722015,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-10-01",
+                "entry_price": 311.6000061035156,
+                "exit_time": "2010-10-13",
+                "exit_price": 310.3999938964844,
+                "profit": -0.003851130242380707,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-10-29",
+                "entry_price": 338.6000061035156,
+                "exit_time": "2010-11-15",
+                "exit_price": 349.95001220703125,
+                "profit": 0.033520395448680906,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-03-30",
+                "entry_price": 280.8999938964844,
+                "exit_time": "2011-04-19",
+                "exit_price": 292.3999938964844,
+                "profit": 0.04093983713021343,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-11-04",
+                "entry_price": 311.1000061035156,
+                "exit_time": "2011-11-28",
+                "exit_price": 310.25,
+                "profit": -0.0027322600026976618,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-05-02",
+                "entry_price": 331.25,
+                "exit_time": "2012-05-23",
+                "exit_price": 357.1000061035156,
+                "profit": 0.07803775427476412,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-07-09",
+                "entry_price": 384.4500122070313,
+                "exit_time": "2012-07-18",
+                "exit_price": 379.5499877929688,
+                "profit": -0.012745543655812819,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-12-13",
+                "entry_price": 467.75,
+                "exit_time": "2013-01-02",
+                "exit_price": 535.0,
+                "profit": 0.14377338321753075,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-07-09",
+                "entry_price": 586.75,
+                "exit_time": "2013-07-17",
+                "exit_price": 595.25,
+                "profit": 0.014486578610992673,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-02-06",
+                "entry_price": 561.75,
+                "exit_time": "2014-02-14",
+                "exit_price": 530.2000122070312,
+                "profit": -0.05616375219042058,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-06-06",
+                "entry_price": 559.7000122070312,
+                "exit_time": "2014-06-20",
+                "exit_price": 575.2999877929688,
+                "profit": 0.027872030097735756,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-02-13",
+                "entry_price": 766.4000244140625,
+                "exit_time": "2015-03-16",
+                "exit_price": 814.4000244140625,
+                "profit": 0.06263047817188871,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-07-13",
+                "entry_price": 1039.25,
+                "exit_time": "2015-07-28",
+                "exit_price": 991.1500244140624,
+                "profit": -0.04628335394364935,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2015-08-10",
+                "entry_price": 1052.449951171875,
+                "exit_time": "2015-08-27",
+                "exit_price": 1194.5,
+                "profit": 0.13497083511663055,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-04-22",
+                "entry_price": 813.6500244140625,
+                "exit_time": "2016-05-02",
+                "exit_price": 829.25,
+                "profit": 0.019172832443742127,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-07-08",
+                "entry_price": 836.0,
+                "exit_time": "2016-08-01",
+                "exit_price": 856.5499877929688,
+                "profit": 0.024581325111206587,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-09-16",
+                "entry_price": 913.3499755859376,
+                "exit_time": "2016-09-30",
+                "exit_price": 923.4500122070312,
+                "profit": 0.01105823275969775,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-12-16",
+                "entry_price": 930.0,
+                "exit_time": "2016-12-27",
+                "exit_price": 890.2000122070312,
+                "profit": -0.04279568579889115,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-01-10",
+                "entry_price": 899.9000244140625,
+                "exit_time": "2017-01-13",
+                "exit_price": 894.4500122070312,
+                "profit": -0.00605624187040088,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-02-03",
+                "entry_price": 947.2999877929688,
+                "exit_time": "2017-02-16",
+                "exit_price": 931.75,
+                "profit": -0.016415061747437898,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-07-18",
+                "entry_price": 691.4500122070312,
+                "exit_time": "2017-08-03",
+                "exit_price": 702.2999877929688,
+                "profit": 0.015691626862953667,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-01-08",
+                "entry_price": 600.4000244140625,
+                "exit_time": "2018-01-23",
+                "exit_price": 632.5,
+                "profit": 0.05346431425825515,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-06-08",
+                "entry_price": 556.75,
+                "exit_time": "2018-06-18",
+                "exit_price": 581.2999877929688,
+                "profit": 0.04409517340452407,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-09-05",
+                "entry_price": 673.75,
+                "exit_time": "2018-09-21",
+                "exit_price": 654.7999877929688,
+                "profit": -0.0281261776727737,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2018-10-22",
+                "entry_price": 614.5499877929688,
+                "exit_time": "2018-10-29",
+                "exit_price": 604.4500122070312,
+                "profit": -0.016434750283226718,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-03-11",
+                "entry_price": 616.25,
+                "exit_time": "2019-03-27",
+                "exit_price": 641.25,
+                "profit": 0.04056795131845847,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-10-31",
+                "entry_price": 315.3999938964844,
+                "exit_time": "2019-11-06",
+                "exit_price": 301.29998779296875,
+                "profit": -0.04470515655159879,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2020-04-23",
+                "entry_price": 340.20001220703125,
+                "exit_time": "2020-05-05",
+                "exit_price": 324.79998779296875,
+                "profit": -0.045267559851499106,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-06-18",
+                "entry_price": 405.6499938964844,
+                "exit_time": "2020-06-30",
+                "exit_price": 450.2999877929688,
+                "profit": 0.11007024422112632,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-08-10",
+                "entry_price": 471.2999877929688,
+                "exit_time": "2020-09-01",
+                "exit_price": 483.2999877929688,
+                "profit": 0.025461490156607702,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-04-15",
+                "entry_price": 536.9500122070312,
+                "exit_time": "2021-05-04",
+                "exit_price": 558.1500244140625,
+                "profit": 0.03948228275457644,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-06-10",
+                "entry_price": 633.75,
+                "exit_time": "2021-06-18",
+                "exit_price": 640.4000244140625,
+                "profit": 0.010493135170118295,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-10-31",
+                "entry_price": 404.5499877929688,
+                "exit_time": "2022-11-21",
+                "exit_price": 411.6499938964844,
+                "profit": 0.017550380219388373,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-02-22",
+                "entry_price": 442.8999938964844,
+                "exit_time": "2023-03-01",
+                "exit_price": 429.1000061035156,
+                "profit": -0.031158247873433242,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-04-24",
+                "entry_price": 516.8499755859375,
+                "exit_time": "2023-05-18",
+                "exit_price": 604.0999755859375,
+                "profit": 0.1688110750147318,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-07-14",
+                "entry_price": 702.0999755859375,
+                "exit_time": "2023-08-03",
+                "exit_price": 792.1500244140625,
+                "profit": 0.12825815689991127,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-09-11",
+                "entry_price": 810.9500122070312,
+                "exit_time": "2023-09-21",
+                "exit_price": 827.7000122070312,
+                "profit": 0.0206547872838847,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-12-06",
+                "entry_price": 806.5,
+                "exit_time": "2023-12-21",
+                "exit_price": 823.5999755859375,
+                "profit": 0.021202697564708606,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-02-26",
+                "entry_price": 927.6500244140624,
+                "exit_time": "2024-03-14",
+                "exit_price": 937.5,
+                "profit": 0.010618202260231913,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-04-24",
+                "entry_price": 1070.949951171875,
+                "exit_time": "2024-05-08",
+                "exit_price": 1021.5,
+                "profit": -0.046173914213045064,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-06-13",
+                "entry_price": 1224.8499755859375,
+                "exit_time": "2024-06-26",
+                "exit_price": 1226.4000244140625,
+                "profit": 0.001265500966666222,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-07-26",
+                "entry_price": 1438.4000244140625,
+                "exit_time": "2024-08-06",
+                "exit_price": 1425.5999755859375,
+                "profit": -0.008898810213340491,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2025-03-17",
+                "entry_price": 1429.5999755859375,
+                "exit_time": "2025-04-07",
+                "exit_price": 1442.199951171875,
+                "profit": 0.008813637241965822,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2025-05-14",
+                "entry_price": 1442.9000244140625,
+                "exit_time": "2025-05-22",
+                "exit_price": 1431.4000244140625,
+                "profit": -0.007970060160384262,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2025-06-30",
+                "entry_price": 1753.800048828125,
+                "exit_time": "2025-07-22",
+                "exit_price": 2157.89990234375,
+                "profit": 0.23041386832304012,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2025-12-19",
+                "entry_price": 1992.0999755859373,
+                "exit_time": "2026-01-01",
+                "exit_price": 2026.199951171875,
+                "profit": 0.01711760253192507,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-01-06",
+                "entry_price": 2074.60009765625,
+                "exit_time": "2026-01-12",
+                "exit_price": 2017.5,
+                "profit": -0.027523423777313982,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-02-24",
+                "entry_price": 2058.60009765625,
+                "exit_time": "2026-03-09",
+                "exit_price": 2117.60009765625,
+                "profit": 0.02866025318233123,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-04-13",
+                "entry_price": 2193.10009765625,
+                "exit_time": "2026-05-13",
+                "exit_price": 2277.60009765625,
+                "profit": 0.03852993307980079,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-07-10",
+                "entry_price": 2282.89990234375,
+                "exit_time": "2026-07-22",
+                "exit_price": 2199.89990234375,
+                "profit": -0.03635726643765136,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-08-12",
+                "entry_price": 2290.0,
+                "exit_time": "2026-08-20",
+                "exit_price": 2332.89990234375,
+                "profit": 0.0187335818094978,
+                "exit_reason": "trend_break"
+            }
+        ],
+        "KEC": [
+            {
+                "entry_time": "2003-05-09",
+                "entry_price": 2.630000114440918,
+                "exit_time": "2003-05-30",
+                "exit_price": 3.200000047683716,
+                "profit": 0.21673000320913216,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-01-02",
+                "entry_price": 17.200000762939453,
+                "exit_time": "2004-01-19",
+                "exit_price": 17.260000228881836,
+                "profit": 0.003488340888429642,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-04-08",
+                "entry_price": 17.790000915527344,
+                "exit_time": "2004-04-27",
+                "exit_price": 15.6899995803833,
+                "profit": -0.11804391383201862,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2004-07-21",
+                "entry_price": 15.3100004196167,
+                "exit_time": "2004-08-16",
+                "exit_price": 17.889999389648438,
+                "profit": 0.16851723705545996,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-09-09",
+                "entry_price": 19.709999084472656,
+                "exit_time": "2004-09-28",
+                "exit_price": 21.649999618530277,
+                "profit": 0.09842722598530895,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-12-09",
+                "entry_price": 24.21999931335449,
+                "exit_time": "2005-01-07",
+                "exit_price": 25.46999931335449,
+                "profit": 0.051610240934679696,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-02-04",
+                "entry_price": 28.6200008392334,
+                "exit_time": "2005-02-22",
+                "exit_price": 29.71999931335449,
+                "profit": 0.03843460663401421,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-03-18",
+                "entry_price": 36.060001373291016,
+                "exit_time": "2005-03-28",
+                "exit_price": 35.900001525878906,
+                "profit": -0.004437044961695946,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-03-31",
+                "entry_price": 37.150001525878906,
+                "exit_time": "2005-05-02",
+                "exit_price": 43.58000183105469,
+                "profit": 0.1730821007018426,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2005-07-08",
+                "entry_price": 43.380001068115234,
+                "exit_time": "2005-07-25",
+                "exit_price": 43.83000183105469,
+                "profit": 0.010373461315338783,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-08-16",
+                "entry_price": 46.08000183105469,
+                "exit_time": "2005-08-29",
+                "exit_price": 48.5099983215332,
+                "profit": 0.05273429674303687,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-10-26",
+                "entry_price": 46.619998931884766,
+                "exit_time": "2005-11-22",
+                "exit_price": 51.02000045776367,
+                "profit": 0.09438012927258166,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-01-04",
+                "entry_price": 57.65999984741211,
+                "exit_time": "2006-02-07",
+                "exit_price": 23.8799991607666,
+                "profit": -0.585848088380833,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2006-03-09",
+                "entry_price": 21.34000015258789,
+                "exit_time": "2006-03-27",
+                "exit_price": 91.8000030517578,
+                "profit": 3.3017808057806066,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-02-01",
+                "entry_price": 98.05999755859376,
+                "exit_time": "2007-02-28",
+                "exit_price": 106.41999816894533,
+                "profit": 0.08525393451449159,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2007-11-05",
+                "entry_price": 150.52000427246094,
+                "exit_time": "2007-11-23",
+                "exit_price": 160.0,
+                "profit": 0.06298163339391771,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-03-31",
+                "entry_price": 30.46999931335449,
+                "exit_time": "2009-05-05",
+                "exit_price": 42.65999984741211,
+                "profit": 0.4000656648756453,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-05-27",
+                "entry_price": 79.73999786376953,
+                "exit_time": "2009-06-05",
+                "exit_price": 82.43000030517578,
+                "profit": 0.03373466909294298,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-01-14",
+                "entry_price": 122.61000061035156,
+                "exit_time": "2010-01-22",
+                "exit_price": 122.6500015258789,
+                "profit": 0.00032624512950185647,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-07-16",
+                "entry_price": 98.77999877929688,
+                "exit_time": "2010-07-30",
+                "exit_price": 101.3499984741211,
+                "profit": 0.026017409663735114,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-12-31",
+                "entry_price": 103.75,
+                "exit_time": "2011-01-11",
+                "exit_price": 94.4499969482422,
+                "profit": -0.08963858363140043,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-07-05",
+                "entry_price": 80.5999984741211,
+                "exit_time": "2011-07-15",
+                "exit_price": 79.8499984741211,
+                "profit": -0.009305211094275734,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-01-11",
+                "entry_price": 42.20000076293945,
+                "exit_time": "2012-02-17",
+                "exit_price": 61.0,
+                "profit": 0.44549760419840867,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-03-05",
+                "entry_price": 62.400001525878906,
+                "exit_time": "2012-03-15",
+                "exit_price": 63.5,
+                "profit": 0.017628180243952407,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-06-15",
+                "entry_price": 53.54999923706055,
+                "exit_time": "2012-07-19",
+                "exit_price": 57.04999923706055,
+                "profit": 0.06535947805537479,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-01-01",
+                "entry_price": 67.6500015258789,
+                "exit_time": "2013-01-14",
+                "exit_price": 66.75,
+                "profit": -0.013303791656747,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-09-18",
+                "entry_price": 26.700000762939453,
+                "exit_time": "2013-09-25",
+                "exit_price": 25.799999237060547,
+                "profit": -0.033707921354374615,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-10-30",
+                "entry_price": 35.0,
+                "exit_time": "2013-11-18",
+                "exit_price": 39.650001525878906,
+                "profit": 0.13285718645368294,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-02-19",
+                "entry_price": 54.34999847412109,
+                "exit_time": "2014-03-03",
+                "exit_price": 53.84999847412109,
+                "profit": -0.00919963227299958,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-03-14",
+                "entry_price": 61.95000076293945,
+                "exit_time": "2014-04-28",
+                "exit_price": 78.44999694824219,
+                "profit": 0.2663437608086936,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-05-16",
+                "entry_price": 93.6999969482422,
+                "exit_time": "2014-06-06",
+                "exit_price": 117.8499984741211,
+                "profit": 0.2577374846577509,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-09-11",
+                "entry_price": 115.4000015258789,
+                "exit_time": "2014-09-17",
+                "exit_price": 107.5,
+                "profit": -0.06845755131214015,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-03-03",
+                "entry_price": 89.30000305175781,
+                "exit_time": "2015-03-12",
+                "exit_price": 82.80000305175781,
+                "profit": -0.07278835137589679,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-04-10",
+                "entry_price": 96.5999984741211,
+                "exit_time": "2015-04-23",
+                "exit_price": 100.8000030517578,
+                "profit": 0.04347830894388549,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-09-15",
+                "entry_price": 140.89999389648438,
+                "exit_time": "2015-09-29",
+                "exit_price": 139.1999969482422,
+                "profit": -0.012065273398742193,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-11-13",
+                "entry_price": 140.0,
+                "exit_time": "2015-12-01",
+                "exit_price": 156.0,
+                "profit": 0.11428571428571432,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-12-18",
+                "entry_price": 160.10000610351562,
+                "exit_time": "2015-12-29",
+                "exit_price": 157.8000030517578,
+                "profit": -0.014366039750621229,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-04-11",
+                "entry_price": 129.8000030517578,
+                "exit_time": "2016-04-28",
+                "exit_price": 125.4499969482422,
+                "profit": -0.033513143306946214,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-10-21",
+                "entry_price": 126.4000015258789,
+                "exit_time": "2016-11-01",
+                "exit_price": 125.6500015258789,
+                "profit": -0.0059335442321687415,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-01-03",
+                "entry_price": 142.85000610351562,
+                "exit_time": "2017-01-11",
+                "exit_price": 143.85000610351562,
+                "profit": 0.007000349718398802,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-03-20",
+                "entry_price": 176.64999389648438,
+                "exit_time": "2017-04-13",
+                "exit_price": 216.3000030517578,
+                "profit": 0.2244551968595485,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-05-25",
+                "entry_price": 251.8500061035156,
+                "exit_time": "2017-06-08",
+                "exit_price": 260.8500061035156,
+                "profit": 0.03573555601305345,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2018-02-21",
+                "entry_price": 392.6499938964844,
+                "exit_time": "2018-03-06",
+                "exit_price": 406.2999877929688,
+                "profit": 0.03476376953690474,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-10-31",
+                "entry_price": 284.1499938964844,
+                "exit_time": "2018-11-15",
+                "exit_price": 281.75,
+                "profit": -0.008446221882935201,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-03-12",
+                "entry_price": 288.79998779296875,
+                "exit_time": "2019-04-01",
+                "exit_price": 299.25,
+                "profit": 0.036184254323869736,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-05-24",
+                "entry_price": 308.95001220703125,
+                "exit_time": "2019-06-04",
+                "exit_price": 316.20001220703125,
+                "profit": 0.0234665794256117,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-08-21",
+                "entry_price": 318.8500061035156,
+                "exit_time": "2020-09-08",
+                "exit_price": 326.25,
+                "profit": 0.023208385619669425,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-11-19",
+                "entry_price": 344.6000061035156,
+                "exit_time": "2020-12-10",
+                "exit_price": 370.3999938964844,
+                "profit": 0.07486937706326846,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-05-21",
+                "entry_price": 407.75,
+                "exit_time": "2021-06-10",
+                "exit_price": 400.8999938964844,
+                "profit": -0.01679952447214128,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-12-21",
+                "entry_price": 460.1000061035156,
+                "exit_time": "2022-01-21",
+                "exit_price": 496.7000122070313,
+                "profit": 0.07954793657464387,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-05-30",
+                "entry_price": 385.4500122070313,
+                "exit_time": "2022-06-08",
+                "exit_price": 388.3500061035156,
+                "profit": 0.007523657555176477,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-07-13",
+                "entry_price": 601.6500244140625,
+                "exit_time": "2023-07-20",
+                "exit_price": 600.2000122070312,
+                "profit": -0.002410059250713692,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-08-21",
+                "entry_price": 652.2000122070312,
+                "exit_time": "2023-09-18",
+                "exit_price": 668.0499877929688,
+                "profit": 0.0243023233506261,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-01-15",
+                "entry_price": 620.5499877929688,
+                "exit_time": "2024-01-23",
+                "exit_price": 618.0999755859375,
+                "profit": -0.003948130296069885,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-05-03",
+                "entry_price": 751.9000244140625,
+                "exit_time": "2024-05-14",
+                "exit_price": 719.9000244140625,
+                "profit": -0.0425588495291469,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-07-02",
+                "entry_price": 902.25,
+                "exit_time": "2024-07-10",
+                "exit_price": 872.8499755859375,
+                "profit": -0.032585230716611235,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-11-28",
+                "entry_price": 1053.050048828125,
+                "exit_time": "2024-12-11",
+                "exit_price": 1202.449951171875,
+                "profit": 0.14187350592691006,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2025-05-26",
+                "entry_price": 861.4500122070312,
+                "exit_time": "2025-06-17",
+                "exit_price": 890.75,
+                "profit": 0.034012406265921724,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2025-09-15",
+                "entry_price": 882.25,
+                "exit_time": "2025-09-26",
+                "exit_price": 846.0499877929688,
+                "profit": -0.04103146750584441,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2026-01-02",
+                "entry_price": 746.8499755859375,
+                "exit_time": "2026-01-07",
+                "exit_price": 717.0499877929688,
+                "profit": -0.039900902145158845,
+                "exit_reason": "stop_loss"
+            }
+        ],
+        "ABBOTINDIA": [
+            {
+                "entry_time": "2010-03-22",
+                "entry_price": 905.5999755859376,
+                "exit_time": "2010-04-01",
+                "exit_price": 898.4500122070312,
+                "profit": -0.007895277795563316,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-05-17",
+                "entry_price": 971.5,
+                "exit_time": "2010-05-24",
+                "exit_price": 1065.0,
+                "profit": 0.09624292331446216,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-07-02",
+                "entry_price": 1157.8499755859375,
+                "exit_time": "2010-07-21",
+                "exit_price": 1209.8499755859375,
+                "profit": 0.04491082704707505,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-10-28",
+                "entry_price": 1180.050048828125,
+                "exit_time": "2010-11-29",
+                "exit_price": 1366.4000244140625,
+                "profit": 0.15791701019036997,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-02-18",
+                "entry_price": 1243.449951171875,
+                "exit_time": "2011-02-25",
+                "exit_price": 1218.0,
+                "profit": -0.020467209916965268,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-03-25",
+                "entry_price": 1261.300048828125,
+                "exit_time": "2011-05-09",
+                "exit_price": 1575.8499755859375,
+                "profit": 0.24938548686338446,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-12-27",
+                "entry_price": 1484.6500244140625,
+                "exit_time": "2013-01-09",
+                "exit_price": 1476.1500244140625,
+                "profit": -0.005725255016484243,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-08-30",
+                "entry_price": 1375.199951171875,
+                "exit_time": "2013-09-11",
+                "exit_price": 1387.5,
+                "profit": 0.008944189401434599,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-11-29",
+                "entry_price": 1526.300048828125,
+                "exit_time": "2013-12-10",
+                "exit_price": 1482.0,
+                "profit": -0.02902446924648794,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-06-11",
+                "entry_price": 1785.4000244140625,
+                "exit_time": "2014-07-14",
+                "exit_price": 2108.35009765625,
+                "profit": 0.18088387410444562,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-11-03",
+                "entry_price": 3162.199951171875,
+                "exit_time": "2014-11-21",
+                "exit_price": 3387.949951171875,
+                "profit": 0.07139017250200763,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-12-02",
+                "entry_price": 3581.75,
+                "exit_time": "2014-12-12",
+                "exit_price": 3490.550048828125,
+                "profit": -0.025462399992147722,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-07-17",
+                "entry_price": 4109.7001953125,
+                "exit_time": "2015-08-17",
+                "exit_price": 4755.5498046875,
+                "profit": 0.1571524876952466,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-12-30",
+                "entry_price": 5824.5,
+                "exit_time": "2016-01-12",
+                "exit_price": 5537.10009765625,
+                "profit": -0.049343274503176215,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2016-10-03",
+                "entry_price": 4779.14990234375,
+                "exit_time": "2016-10-19",
+                "exit_price": 4741.0498046875,
+                "profit": -0.007972149531774497,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-06-09",
+                "entry_price": 4230.5,
+                "exit_time": "2017-06-30",
+                "exit_price": 4272.7001953125,
+                "profit": 0.009975226406453208,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-11-06",
+                "entry_price": 4379.7998046875,
+                "exit_time": "2017-11-22",
+                "exit_price": 4956.35009765625,
+                "profit": 0.13163850373975872,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-05-11",
+                "entry_price": 6341.2001953125,
+                "exit_time": "2018-05-25",
+                "exit_price": 6598.85009765625,
+                "profit": 0.040631094179018,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-08-02",
+                "entry_price": 7922.89990234375,
+                "exit_time": "2018-08-10",
+                "exit_price": 7996.5498046875,
+                "profit": 0.009295826433697973,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-08-31",
+                "entry_price": 8330.75,
+                "exit_time": "2018-09-19",
+                "exit_price": 8379.4501953125,
+                "profit": 0.005845835646550501,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-01-08",
+                "entry_price": 7752.0498046875,
+                "exit_time": "2019-01-16",
+                "exit_price": 8092.0498046875,
+                "profit": 0.043859367337192534,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-05-24",
+                "entry_price": 7909.14990234375,
+                "exit_time": "2019-05-31",
+                "exit_price": 7777.5498046875,
+                "profit": -0.016638968698425183,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-09-03",
+                "entry_price": 9445.900390625,
+                "exit_time": "2019-09-16",
+                "exit_price": 9828.650390625,
+                "profit": 0.040520224030720975,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-10-09",
+                "entry_price": 10998.599609375,
+                "exit_time": "2019-10-16",
+                "exit_price": 10949.349609375,
+                "profit": -0.0044778427935516785,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-02-18",
+                "entry_price": 15452.599609375,
+                "exit_time": "2020-03-04",
+                "exit_price": 14992.2998046875,
+                "profit": -0.029787855527444007,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2020-06-01",
+                "entry_price": 16825.599609375,
+                "exit_time": "2020-06-10",
+                "exit_price": 16325.349609375,
+                "profit": -0.02973148129123837,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-12-09",
+                "entry_price": 15399.349609375,
+                "exit_time": "2020-12-23",
+                "exit_price": 15777.349609375,
+                "profit": 0.024546491221283606,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-04-05",
+                "entry_price": 15160.150390625,
+                "exit_time": "2021-04-09",
+                "exit_price": 15233.5498046875,
+                "profit": 0.004841601974337362,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-07-06",
+                "entry_price": 17227.25,
+                "exit_time": "2021-08-11",
+                "exit_price": 18290.80078125,
+                "profit": 0.06173653840572357,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-08-30",
+                "entry_price": 19137.80078125,
+                "exit_time": "2021-09-30",
+                "exit_price": 20517.80078125,
+                "profit": 0.07210859888101862,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-02-25",
+                "entry_price": 17379.80078125,
+                "exit_time": "2022-03-07",
+                "exit_price": 17415.30078125,
+                "profit": 0.0020426010888627832,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-07-06",
+                "entry_price": 19191.55078125,
+                "exit_time": "2022-07-28",
+                "exit_price": 19762.30078125,
+                "profit": 0.02973964983369748,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-03-16",
+                "entry_price": 20704.0,
+                "exit_time": "2023-04-20",
+                "exit_price": 22577.75,
+                "profit": 0.0905018353941267,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-08-02",
+                "entry_price": 24084.69921875,
+                "exit_time": "2023-08-07",
+                "exit_price": 23964.75,
+                "profit": -0.004980307939931428,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-02-13",
+                "entry_price": 28884.900390625,
+                "exit_time": "2024-03-04",
+                "exit_price": 27606.0,
+                "profit": -0.044275741765759546,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2024-07-08",
+                "entry_price": 27921.69921875,
+                "exit_time": "2024-07-15",
+                "exit_price": 28596.80078125,
+                "profit": 0.02417838388741944,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-08-21",
+                "entry_price": 28525.400390625,
+                "exit_time": "2024-09-06",
+                "exit_price": 29895.75,
+                "profit": 0.04803962751125379,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2025-11-24",
+                "entry_price": 29675.0,
+                "exit_time": "2025-11-28",
+                "exit_price": 30075.0,
+                "profit": 0.01347935973041281,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-07-10",
+                "entry_price": 27165.0,
+                "exit_time": "2026-07-31",
+                "exit_price": 27800.0,
+                "profit": 0.023375667218847873,
+                "exit_reason": "trend_break"
+            }
+        ],
+        "BPCL": [
+            {
+                "entry_time": "2000-10-31",
+                "entry_price": 7.181250095367432,
+                "exit_time": "2000-11-09",
+                "exit_price": 8.083333015441895,
+                "profit": 0.12561641888177522,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2001-01-24",
+                "entry_price": 12.675000190734863,
+                "exit_time": "2001-02-16",
+                "exit_price": 15.625,
+                "profit": 0.23274159880656398,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2002-01-18",
+                "entry_price": 18.058332443237305,
+                "exit_time": "2002-01-28",
+                "exit_price": 17.891666412353516,
+                "profit": -0.009229314578611869,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2002-03-04",
+                "entry_price": 26.10416603088379,
+                "exit_time": "2002-03-19",
+                "exit_price": 25.933332443237305,
+                "profit": -0.0065443035967658325,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-01-01",
+                "entry_price": 18.708332061767575,
+                "exit_time": "2003-01-15",
+                "exit_price": 18.80416679382324,
+                "profit": 0.005122569544909528,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-02-28",
+                "entry_price": 18.649999618530277,
+                "exit_time": "2003-03-11",
+                "exit_price": 17.779165267944336,
+                "profit": -0.04669353181759306,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-04-03",
+                "entry_price": 18.912500381469727,
+                "exit_time": "2003-04-22",
+                "exit_price": 19.41666603088379,
+                "profit": 0.026657799827887407,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-07-11",
+                "entry_price": 24.649999618530277,
+                "exit_time": "2003-07-16",
+                "exit_price": 23.237499237060547,
+                "profit": -0.05730224759954572,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2003-08-07",
+                "entry_price": 23.045833587646484,
+                "exit_time": "2003-09-08",
+                "exit_price": 27.774999618530277,
+                "profit": 0.20520698515408964,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-12-11",
+                "entry_price": 32.62083435058594,
+                "exit_time": "2004-01-19",
+                "exit_price": 39.900001525878906,
+                "profit": 0.223144726988328,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-04-08",
+                "entry_price": 41.42916488647461,
+                "exit_time": "2004-04-27",
+                "exit_price": 39.32500076293945,
+                "profit": -0.05078944094820759,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2005-05-20",
+                "entry_price": 31.654165267944336,
+                "exit_time": "2005-05-31",
+                "exit_price": 32.56666564941406,
+                "profit": 0.02882718194416589,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-12-27",
+                "entry_price": 35.51250076293945,
+                "exit_time": "2006-01-18",
+                "exit_price": 36.525001525878906,
+                "profit": 0.028511108516359185,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-02-13",
+                "entry_price": 36.98333358764648,
+                "exit_time": "2006-02-27",
+                "exit_price": 37.400001525878906,
+                "profit": 0.011266370492129196,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-07-04",
+                "entry_price": 28.51666641235352,
+                "exit_time": "2006-07-13",
+                "exit_price": 27.370832443237305,
+                "profit": -0.04018120324961394,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2007-01-04",
+                "entry_price": 28.787500381469727,
+                "exit_time": "2007-01-19",
+                "exit_price": 30.483333587646484,
+                "profit": 0.05890866465323086,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-05-09",
+                "entry_price": 29.212499618530277,
+                "exit_time": "2007-06-01",
+                "exit_price": 30.07916641235352,
+                "profit": 0.02966766983793101,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-10-01",
+                "entry_price": 31.450000762939453,
+                "exit_time": "2007-10-09",
+                "exit_price": 31.54166603088379,
+                "profit": 0.0029146348400841404,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-12-11",
+                "entry_price": 36.60833358764648,
+                "exit_time": "2007-12-18",
+                "exit_price": 34.89166641235352,
+                "profit": -0.04689279754247666,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2008-07-22",
+                "entry_price": 24.11666679382324,
+                "exit_time": "2008-08-11",
+                "exit_price": 26.674999237060547,
+                "profit": 0.10608151056316584,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-05-21",
+                "entry_price": 37.07500076293945,
+                "exit_time": "2009-06-09",
+                "exit_price": 37.35833358764648,
+                "profit": 0.00764215290294068,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2009-07-08",
+                "entry_price": 38.77083206176758,
+                "exit_time": "2009-07-16",
+                "exit_price": 38.27083206176758,
+                "profit": -0.012896292738918458,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-08-04",
+                "entry_price": 40.66249847412109,
+                "exit_time": "2009-08-25",
+                "exit_price": 41.90416717529297,
+                "profit": 0.030535966744938747,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2010-05-05",
+                "entry_price": 43.87916564941406,
+                "exit_time": "2010-05-17",
+                "exit_price": 45.22083282470703,
+                "profit": 0.030576405805265994,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-07-08",
+                "entry_price": 58.20833206176758,
+                "exit_time": "2010-07-16",
+                "exit_price": 55.087501525878906,
+                "profit": -0.05361484216000234,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-08-20",
+                "entry_price": 58.22499847412109,
+                "exit_time": "2010-09-13",
+                "exit_price": 62.69166564941406,
+                "profit": 0.07671390798366873,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-10-29",
+                "entry_price": 60.837501525878906,
+                "exit_time": "2010-11-11",
+                "exit_price": 62.258331298828125,
+                "profit": 0.0233545056472253,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-06-24",
+                "entry_price": 52.89166641235352,
+                "exit_time": "2011-07-06",
+                "exit_price": 54.25416564941406,
+                "profit": 0.0257601873693718,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-01-17",
+                "entry_price": 43.77916717529297,
+                "exit_time": "2012-02-02",
+                "exit_price": 47.97499847412109,
+                "profit": 0.09584082040729314,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-02-15",
+                "entry_price": 50.33333206176758,
+                "exit_time": "2012-03-27",
+                "exit_price": 55.61249923706055,
+                "profit": 0.10488411871509973,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2012-06-19",
+                "entry_price": 62.59999847412109,
+                "exit_time": "2012-06-29",
+                "exit_price": 61.99583435058594,
+                "profit": -0.009651184317279404,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-01-22",
+                "entry_price": 57.32500076293945,
+                "exit_time": "2014-02-18",
+                "exit_price": 59.16666412353516,
+                "profit": 0.03212670451085886,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-03-04",
+                "entry_price": 63.35833358764648,
+                "exit_time": "2014-04-04",
+                "exit_price": 73.93333435058594,
+                "profit": 0.16690781092451834,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-10-28",
+                "entry_price": 116.9749984741211,
+                "exit_time": "2014-11-19",
+                "exit_price": 120.25833129882812,
+                "profit": 0.02806867166092264,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-03-02",
+                "entry_price": 129.9166717529297,
+                "exit_time": "2015-03-10",
+                "exit_price": 127.36666870117188,
+                "profit": -0.01962798936696364,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-03-21",
+                "entry_price": 145.00833129882812,
+                "exit_time": "2016-04-06",
+                "exit_price": 148.35833740234375,
+                "profit": 0.023102162982705066,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-06-27",
+                "entry_price": 173.03334045410156,
+                "exit_time": "2016-08-05",
+                "exit_price": 195.51666259765625,
+                "profit": 0.12993635841827,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-10-03",
+                "entry_price": 209.25,
+                "exit_time": "2016-10-17",
+                "exit_price": 219.6999969482422,
+                "profit": 0.04994024825922194,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-07-26",
+                "entry_price": 235.6999969482422,
+                "exit_time": "2017-08-16",
+                "exit_price": 241.9750061035156,
+                "profit": 0.026622864813406588,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-10-16",
+                "entry_price": 249.1999969482422,
+                "exit_time": "2017-11-10",
+                "exit_price": 256.04998779296875,
+                "profit": 0.027487925074691333,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-12-15",
+                "entry_price": 261.5249938964844,
+                "exit_time": "2018-01-08",
+                "exit_price": 248.6000061035156,
+                "profit": -0.04942161588610794,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-03-12",
+                "entry_price": 223.375,
+                "exit_time": "2018-03-21",
+                "exit_price": 215.3249969482422,
+                "profit": -0.036038066264164836,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-05-11",
+                "entry_price": 199.6499938964844,
+                "exit_time": "2018-05-23",
+                "exit_price": 186.9750061035156,
+                "profit": -0.06348604147486525,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-06-06",
+                "entry_price": 205.0,
+                "exit_time": "2018-06-21",
+                "exit_price": 210.9750061035156,
+                "profit": 0.029146371236661528,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-11-26",
+                "entry_price": 163.6750030517578,
+                "exit_time": "2018-12-05",
+                "exit_price": 164.72500610351562,
+                "profit": 0.006415170503621503,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-03-01",
+                "entry_price": 173.02499389648438,
+                "exit_time": "2019-03-27",
+                "exit_price": 189.4750061035156,
+                "profit": 0.0950730402387574,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-05-24",
+                "entry_price": 197.7250061035156,
+                "exit_time": "2019-06-07",
+                "exit_price": 201.5,
+                "profit": 0.019092142015199043,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-05-29",
+                "entry_price": 171.39999389648438,
+                "exit_time": "2020-06-15",
+                "exit_price": 180.5,
+                "profit": 0.05309221953071663,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2020-12-09",
+                "entry_price": 197.5749969482422,
+                "exit_time": "2020-12-22",
+                "exit_price": 186.25,
+                "profit": -0.05731999050066516,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-01-08",
+                "entry_price": 200.0749969482422,
+                "exit_time": "2021-01-21",
+                "exit_price": 204.1499938964844,
+                "profit": 0.020367347296755822,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-02-23",
+                "entry_price": 217.625,
+                "exit_time": "2021-03-09",
+                "exit_price": 222.9499969482422,
+                "profit": 0.02446868212862574,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-06-04",
+                "entry_price": 239.125,
+                "exit_time": "2021-06-15",
+                "exit_price": 240.9499969482422,
+                "profit": 0.007631978873987144,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-08-26",
+                "entry_price": 233.375,
+                "exit_time": "2021-09-16",
+                "exit_price": 219.5249938964844,
+                "profit": -0.05934657141302879,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2021-12-31",
+                "entry_price": 192.7250061035156,
+                "exit_time": "2022-01-25",
+                "exit_price": 191.2749938964844,
+                "profit": -0.007523736729069697,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-04-20",
+                "entry_price": 194.9750061035156,
+                "exit_time": "2022-04-26",
+                "exit_price": 186.4250030517578,
+                "profit": -0.04385179014800722,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-06-12",
+                "entry_price": 185.8249969482422,
+                "exit_time": "2023-06-23",
+                "exit_price": 179.8000030517578,
+                "profit": -0.03242294629587705,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-01-29",
+                "entry_price": 246.3249969482422,
+                "exit_time": "2024-02-21",
+                "exit_price": 316.6000061035156,
+                "profit": 0.2852938598433825,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2024-05-17",
+                "entry_price": 314.1499938964844,
+                "exit_time": "2024-06-05",
+                "exit_price": 290.54998779296875,
+                "profit": -0.07512336960697852,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-07-25",
+                "entry_price": 326.1499938964844,
+                "exit_time": "2024-08-08",
+                "exit_price": 338.29998779296875,
+                "profit": 0.03725277977573915,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-08-29",
+                "entry_price": 356.45001220703125,
+                "exit_time": "2024-09-09",
+                "exit_price": 347.79998779296875,
+                "profit": -0.024267145792769562,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2025-03-20",
+                "entry_price": 272.1300048828125,
+                "exit_time": "2025-04-28",
+                "exit_price": 310.0,
+                "profit": 0.13916140975889624,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2025-09-17",
+                "entry_price": 323.54998779296875,
+                "exit_time": "2025-09-29",
+                "exit_price": 338.1000061035156,
+                "profit": 0.04496992384328902,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2025-11-11",
+                "entry_price": 374.1499938964844,
+                "exit_time": "2025-11-24",
+                "exit_price": 359.6499938964844,
+                "profit": -0.03875451085537551,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2025-12-22",
+                "entry_price": 369.8999938964844,
+                "exit_time": "2026-01-08",
+                "exit_price": 354.54998779296875,
+                "profit": -0.04149771926682244,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2026-04-17",
+                "entry_price": 312.1000061035156,
+                "exit_time": "2026-04-28",
+                "exit_price": 307.75,
+                "profit": -0.01393785971946715,
+                "exit_reason": "trend_break"
+            }
+        ],
+        "SAIL": [
+            {
+                "entry_time": "2001-02-05",
+                "entry_price": 7.5,
+                "exit_time": "2001-02-16",
+                "exit_price": 8.550000190734863,
+                "profit": 0.14000002543131518,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2002-05-24",
+                "entry_price": 6.699999809265137,
+                "exit_time": "2002-06-19",
+                "exit_price": 10.649999618530272,
+                "profit": 0.5895522271213878,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2002-11-29",
+                "entry_price": 8.550000190734863,
+                "exit_time": "2002-12-16",
+                "exit_price": 8.899999618530273,
+                "profit": 0.040935604676908044,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-05-29",
+                "entry_price": 12.25,
+                "exit_time": "2003-06-13",
+                "exit_price": 13.75,
+                "profit": 0.12244897959183665,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-06-30",
+                "entry_price": 17.25,
+                "exit_time": "2003-07-10",
+                "exit_price": 18.100000381469727,
+                "profit": 0.04927538443302759,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2003-08-07",
+                "entry_price": 24.75,
+                "exit_time": "2003-08-25",
+                "exit_price": 35.900001525878906,
+                "profit": 0.4505051121567234,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-04-20",
+                "entry_price": 37.400001525878906,
+                "exit_time": "2004-04-30",
+                "exit_price": 35.0,
+                "profit": -0.06417116117544075,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2004-09-29",
+                "entry_price": 46.20000076293945,
+                "exit_time": "2004-10-15",
+                "exit_price": 47.59999847412109,
+                "profit": 0.030302980261088575,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2004-11-29",
+                "entry_price": 54.04999923706055,
+                "exit_time": "2004-12-15",
+                "exit_price": 57.04999923706055,
+                "profit": 0.05550416359567656,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2005-08-16",
+                "entry_price": 65.1500015258789,
+                "exit_time": "2005-08-23",
+                "exit_price": 61.25,
+                "profit": -0.05986187927148012,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2005-10-03",
+                "entry_price": 66.30000305175781,
+                "exit_time": "2005-10-07",
+                "exit_price": 62.84999847412109,
+                "profit": -0.05203626574411224,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-02-21",
+                "entry_price": 60.650001525878906,
+                "exit_time": "2006-03-09",
+                "exit_price": 65.05000305175781,
+                "profit": 0.07254742646628709,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-03-23",
+                "entry_price": 73.3499984741211,
+                "exit_time": "2006-04-10",
+                "exit_price": 84.30000305175781,
+                "profit": 0.14928431909238604,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-06-21",
+                "entry_price": 70.6500015258789,
+                "exit_time": "2006-07-12",
+                "exit_price": 75.4000015258789,
+                "profit": 0.067232836481399,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-08-08",
+                "entry_price": 73.8499984741211,
+                "exit_time": "2006-08-22",
+                "exit_price": 77.6500015258789,
+                "profit": 0.05145569573829345,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2006-10-05",
+                "entry_price": 80.25,
+                "exit_time": "2006-11-01",
+                "exit_price": 86.8499984741211,
+                "profit": 0.08224297164013827,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-04-20",
+                "entry_price": 134.1999969482422,
+                "exit_time": "2007-04-27",
+                "exit_price": 132.5,
+                "profit": -0.01266763775633939,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-05-14",
+                "entry_price": 137.0500030517578,
+                "exit_time": "2007-05-31",
+                "exit_price": 140.3000030517578,
+                "profit": 0.023713972474503464,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2007-09-19",
+                "entry_price": 184.6000061035156,
+                "exit_time": "2007-11-06",
+                "exit_price": 252.6499938964844,
+                "profit": 0.3686348079252466,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2007-12-04",
+                "entry_price": 285.0,
+                "exit_time": "2007-12-18",
+                "exit_price": 259.75,
+                "profit": -0.08859649122807023,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-03-18",
+                "entry_price": 85.3499984741211,
+                "exit_time": "2009-04-22",
+                "exit_price": 107.25,
+                "profit": 0.2565905321312827,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-05-04",
+                "entry_price": 118.0,
+                "exit_time": "2009-05-14",
+                "exit_price": 118.5999984741211,
+                "profit": 0.005084732831534655,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-07-02",
+                "entry_price": 159.5500030517578,
+                "exit_time": "2009-07-07",
+                "exit_price": 147.39999389648438,
+                "profit": -0.0761517325156803,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2009-07-27",
+                "entry_price": 175.5,
+                "exit_time": "2009-08-10",
+                "exit_price": 164.64999389648438,
+                "profit": -0.0618233966012286,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2009-11-20",
+                "entry_price": 191.1999969482422,
+                "exit_time": "2009-12-10",
+                "exit_price": 206.0,
+                "profit": 0.07740587493714335,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2009-12-22",
+                "entry_price": 225.4499969482422,
+                "exit_time": "2010-01-12",
+                "exit_price": 234.0500030517578,
+                "profit": 0.038145957950445064,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2010-09-20",
+                "entry_price": 205.3000030517578,
+                "exit_time": "2010-09-28",
+                "exit_price": 206.1499938964844,
+                "profit": 0.004140237857241047,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-03-31",
+                "entry_price": 169.60000610351562,
+                "exit_time": "2011-04-15",
+                "exit_price": 169.8000030517578,
+                "profit": 0.0011792272467261444,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2011-12-30",
+                "entry_price": 81.5,
+                "exit_time": "2012-02-16",
+                "exit_price": 111.4499969482422,
+                "profit": 0.36748462513180624,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-01-01",
+                "entry_price": 92.6999969482422,
+                "exit_time": "2013-01-16",
+                "exit_price": 92.0,
+                "profit": -0.007551207888744971,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2013-12-27",
+                "entry_price": 71.94999694824219,
+                "exit_time": "2014-01-06",
+                "exit_price": 72.05000305175781,
+                "profit": 0.0013899389542373353,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2014-04-09",
+                "entry_price": 74.30000305175781,
+                "exit_time": "2014-04-17",
+                "exit_price": 71.0999984741211,
+                "profit": -0.04306870048723388,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2015-03-20",
+                "entry_price": 68.8499984741211,
+                "exit_time": "2015-04-01",
+                "exit_price": 70.19999694824219,
+                "profit": 0.019607821409444615,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-03-02",
+                "entry_price": 37.79999923706055,
+                "exit_time": "2016-03-30",
+                "exit_price": 43.45000076293945,
+                "profit": 0.14947094285492546,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-04-13",
+                "entry_price": 44.20000076293945,
+                "exit_time": "2016-04-27",
+                "exit_price": 45.95000076293945,
+                "profit": 0.03959275949758201,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-07-12",
+                "entry_price": 49.5,
+                "exit_time": "2016-07-22",
+                "exit_price": 47.95000076293945,
+                "profit": -0.03131311590021302,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-10-07",
+                "entry_price": 49.95000076293945,
+                "exit_time": "2016-10-18",
+                "exit_price": 48.5,
+                "profit": -0.02902904385970073,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2016-10-28",
+                "entry_price": 52.04999923706055,
+                "exit_time": "2016-11-09",
+                "exit_price": 49.75,
+                "profit": -0.04418826648940477,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-01-23",
+                "entry_price": 61.34999847412109,
+                "exit_time": "2017-02-10",
+                "exit_price": 61.900001525878906,
+                "profit": 0.008965005141602811,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2017-09-07",
+                "entry_price": 62.70000076293945,
+                "exit_time": "2017-09-14",
+                "exit_price": 62.04999923706055,
+                "profit": -0.010366850366341773,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2017-10-24",
+                "entry_price": 61.59999847412109,
+                "exit_time": "2017-11-09",
+                "exit_price": 78.3499984741211,
+                "profit": 0.27191559115114083,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-01-03",
+                "entry_price": 93.8000030517578,
+                "exit_time": "2018-01-19",
+                "exit_price": 93.3000030517578,
+                "profit": -0.005330490231691187,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-04-05",
+                "entry_price": 75.25,
+                "exit_time": "2018-04-13",
+                "exit_price": 76.69999694824219,
+                "profit": 0.019269062435112172,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-06-07",
+                "entry_price": 82.80000305175781,
+                "exit_time": "2018-06-19",
+                "exit_price": 83.19999694824219,
+                "profit": 0.004830843982388977,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2018-11-01",
+                "entry_price": 67.1500015258789,
+                "exit_time": "2018-11-09",
+                "exit_price": 65.9000015258789,
+                "profit": -0.01861504053009233,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-05-24",
+                "entry_price": 51.650001525878906,
+                "exit_time": "2019-06-04",
+                "exit_price": 50.5,
+                "profit": -0.02226527573871817,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-10-29",
+                "entry_price": 37.0,
+                "exit_time": "2019-11-08",
+                "exit_price": 38.70000076293945,
+                "profit": 0.045945966565931196,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2019-12-17",
+                "entry_price": 40.84999847412109,
+                "exit_time": "2020-01-27",
+                "exit_price": 48.75,
+                "profit": 0.19339049745335113,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-04-16",
+                "entry_price": 26.850000381469727,
+                "exit_time": "2020-04-27",
+                "exit_price": 26.549999237060547,
+                "profit": -0.011173226821114768,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2020-11-14",
+                "entry_price": 39.650001525878906,
+                "exit_time": "2020-12-22",
+                "exit_price": 57.150001525878906,
+                "profit": 0.44136189978651164,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2021-06-25",
+                "entry_price": 131.35000610351562,
+                "exit_time": "2021-07-01",
+                "exit_price": 126.9499969482422,
+                "profit": -0.03349835516418487,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2022-07-19",
+                "entry_price": 73.19999694824219,
+                "exit_time": "2022-07-29",
+                "exit_price": 77.1500015258789,
+                "profit": 0.053961813419605154,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-08-08",
+                "entry_price": 78.1500015258789,
+                "exit_time": "2022-08-29",
+                "exit_price": 79.94999694824219,
+                "profit": 0.023032570533824348,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-09-12",
+                "entry_price": 83.25,
+                "exit_time": "2022-09-20",
+                "exit_price": 80.75,
+                "profit": -0.03003003003003002,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2022-11-04",
+                "entry_price": 84.0999984741211,
+                "exit_time": "2022-11-15",
+                "exit_price": 86.19999694824219,
+                "profit": 0.024970255793373086,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-07-14",
+                "entry_price": 91.25,
+                "exit_time": "2023-07-21",
+                "exit_price": 90.1500015258789,
+                "profit": -0.012054777798587324,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-08-28",
+                "entry_price": 86.94999694824219,
+                "exit_time": "2023-09-11",
+                "exit_price": 99.9499969482422,
+                "profit": 0.14951121858852257,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-11-17",
+                "entry_price": 89.30000305175781,
+                "exit_time": "2023-11-28",
+                "exit_price": 90.9499969482422,
+                "profit": 0.018476974693137027,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2023-12-13",
+                "entry_price": 103.25,
+                "exit_time": "2024-01-11",
+                "exit_price": 113.5,
+                "profit": 0.09927360774818395,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-02-02",
+                "entry_price": 128.3000030517578,
+                "exit_time": "2024-02-14",
+                "exit_price": 122.9499969482422,
+                "profit": -0.04169918921480731,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-04-09",
+                "entry_price": 151.35000610351562,
+                "exit_time": "2024-04-19",
+                "exit_price": 146.0500030517578,
+                "profit": -0.03501818855648331,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2024-06-20",
+                "entry_price": 154.02999877929688,
+                "exit_time": "2024-06-26",
+                "exit_price": 143.97000122070312,
+                "profit": -0.06531193688450454,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2025-05-21",
+                "entry_price": 124.87999725341795,
+                "exit_time": "2025-06-12",
+                "exit_price": 129.97000122070312,
+                "profit": 0.04075916142884006,
+                "exit_reason": "stop_loss"
+            },
+            {
+                "entry_time": "2025-09-18",
+                "entry_price": 133.17999267578125,
+                "exit_time": "2025-09-29",
+                "exit_price": 131.7100067138672,
+                "profit": -0.011037588547497923,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-02-04",
+                "entry_price": 157.2899932861328,
+                "exit_time": "2026-02-18",
+                "exit_price": 159.2100067138672,
+                "profit": 0.012206837749948907,
+                "exit_reason": "trend_break"
+            },
+            {
+                "entry_time": "2026-08-04",
+                "entry_price": 173.5500030517578,
+                "exit_time": "2026-08-13",
+                "exit_price": 168.67999267578125,
+                "profit": -0.028061136792513763,
+                "exit_reason": "trend_break"
+            }
+        ]
+    }
+}

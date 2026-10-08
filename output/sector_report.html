@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sector Distribution Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #121212; color: #e0e0e0; margin: 20px; padding: 20px; }
+        h1, h2 { color: #ffffff; }
+        table.summary-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; background: #1e1e1e; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }
+        th { background-color: #007bff; color: #fff; }
+        tr:hover { background-color: #222; }
+        .chart-container { width: 500px; height: 500px; }
+    </style>
+</head>
+<body>
+    <h1>Sector Performance & Distribution</h1>
+    <p>Based on the absolute best strategy variant: <strong>tp_3_pct</strong></p>
+    
+    <div style="display: flex; gap: 50px; align-items: flex-start; margin-top: 40px;">
+        <div style="flex: 1; max-width: 600px;">
+            <table border="1" class="dataframe summary-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>sector</th>
+      <th>Total_Trades</th>
+      <th>Win_Rate</th>
+      <th>Avg_Profit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Industrials</td>
+      <td>1981</td>
+      <td>68.20</td>
+      <td>-0.05</td>
+    </tr>
+    <tr>
+      <td>Basic Materials</td>
+      <td>1683</td>
+      <td>68.27</td>
+      <td>0.04</td>
+    </tr>
+    <tr>
+      <td>Financial Services</td>
+      <td>1671</td>
+      <td>67.92</td>
+      <td>0.10</td>
+    </tr>
+    <tr>
+      <td>Consumer Cyclical</td>
+      <td>1638</td>
+      <td>68.68</td>
+      <td>0.14</td>
+    </tr>
+    <tr>
+      <td>Healthcare</td>
+      <td>1006</td>
+      <td>68.29</td>
+      <td>0.33</td>
+    </tr>
+    <tr>
+      <td>Consumer Defensive</td>
+      <td>810</td>
+      <td>63.70</td>
+      <td>-0.18</td>
+    </tr>
+    <tr>
+      <td>Technology</td>
+      <td>782</td>
+      <td>67.39</td>
+      <td>0.11</td>
+    </tr>
+    <tr>
+      <td>Energy</td>
+      <td>369</td>
+      <td>66.67</td>
+      <td>0.02</td>
+    </tr>
+    <tr>
+      <td>Utilities</td>
+      <td>366</td>
+      <td>69.40</td>
+      <td>0.16</td>
+    </tr>
+    <tr>
+      <td>Communication Services</td>
+      <td>276</td>
+      <td>70.65</td>
+      <td>0.36</td>
+    </tr>
+    <tr>
+      <td>Real Estate</td>
+      <td>205</td>
+      <td>74.15</td>
+      <td>0.34</td>
+    </tr>
+    <tr>
+      <td>Unknown</td>
+      <td>20</td>
+      <td>55.00</td>
+      <td>0.06</td>
+    </tr>
+  </tbody>
+</table>
+        </div>
+        <div class="chart-container">
+            <canvas id="sectorPie"></canvas>
+            <script>
+                var ctx = document.getElementById('sectorPie').getContext('2d');
+                var myPieChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ["Industrials", "Basic Materials", "Financial Services", "Consumer Cyclical", "Healthcare", "Consumer Defensive", "Technology", "Energy", "Utilities", "Communication Services", "Real Estate", "Unknown"],
+                        datasets: [{
+                            data: [1981, 1683, 1671, 1638, 1006, 810, 782, 369, 366, 276, 205, 20],
+                            backgroundColor: [
+                                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                                '#FF9F40', '#E7E9ED', '#8AC926', '#1982C4', '#6A4C93',
+                                '#F15BB5', '#00BBF9'
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#121212'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { color: '#e0e0e0', font: { size: 14 } } }
+                        }
+                    }
+                });
+            </script>
+        </div>
+    </div>
+</body>
+</html>

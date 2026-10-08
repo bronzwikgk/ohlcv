@@ -1,0 +1,335 @@
+{
+ "symbol": "TMCV",
+ "meta": {
+  "source": "screener.in",
+  "url": "https://www.screener.in/company/TMCV/",
+  "fetched_at": "2026-10-02T09:09:02+00:00",
+  "schema_version": 1,
+  "fy_end_month": "Mar",
+  "period_key_format": {
+   "annual": "FY<year>-<Mon>, the full fiscal year",
+   "quarterly": "FY<year>-Q<n>-<Mon>, three months ending <Mon>",
+   "shareholding": "<Mon> <year>, point-in-time holding"
+  },
+  "sector_variant": "standard"
+ },
+ "annual": {
+  "FY2025-Mar": {
+   "sales": 52557.0,
+   "expenses": 46474.0,
+   "operating_profit": 6083.0,
+   "opm_pct": 12.0,
+   "other_income": 394.0,
+   "interest": 650.0,
+   "depreciation": 1504.0,
+   "pbt": 4323.0,
+   "tax_pct": 20.0,
+   "net_profit": 3479.0,
+   "dividend_payout_pct": -0.0,
+   "cfo": 9537.0,
+   "cfi": -4294.0,
+   "cff": -4857.0,
+   "net_cash_flow": 386.0,
+   "free_cash_flow": 8196.0,
+   "cfo_to_op": 158.0,
+   "debtor_days": 16.0,
+   "inventory_days": 32.0,
+   "days_payable": 135.0,
+   "cash_conversion_cycle": -87.0,
+   "working_capital_days": -83.0
+  },
+  "FY2026-Mar": {
+   "sales": 77399.0,
+   "expenses": 67421.0,
+   "operating_profit": 9978.0,
+   "opm_pct": 13.0,
+   "other_income": -2665.0,
+   "interest": 629.0,
+   "depreciation": 1702.0,
+   "pbt": 4982.0,
+   "tax_pct": 33.0,
+   "net_profit": 3362.0,
+   "eps_rs": 9.13,
+   "dividend_payout_pct": 44.0,
+   "cfo": 11312.0,
+   "cfi": -6656.0,
+   "cff": -2985.0,
+   "net_cash_flow": 1671.0,
+   "free_cash_flow": 9302.0,
+   "cfo_to_op": 123.0,
+   "debtor_days": 9.0,
+   "inventory_days": 26.0,
+   "days_payable": 99.0,
+   "cash_conversion_cycle": -64.0,
+   "working_capital_days": -66.0,
+   "roce_pct": 60.0
+  },
+  "TTM": {
+   "sales": 81046.0,
+   "expenses": 70880.0,
+   "operating_profit": 10166.0,
+   "opm_pct": 13.0,
+   "other_income": -2605.0,
+   "interest": 523.0,
+   "depreciation": 1725.0,
+   "pbt": 5313.0,
+   "net_profit": 3474.0
+  }
+ },
+ "quarterly": {
+  "FY2025-Q2-Sep": {
+   "sales": 15518.0,
+   "expenses": 13877.0,
+   "operating_profit": 1641.0,
+   "opm_pct": 11.0,
+   "other_income": 143.0,
+   "interest": 211.0,
+   "depreciation": 484.0,
+   "pbt": 1089.0,
+   "tax_pct": 41.0,
+   "net_profit": 643.0
+  },
+  "FY2025-Q3-Dec": {
+   "sales": 17040.0,
+   "expenses": 15035.0,
+   "operating_profit": 2005.0,
+   "opm_pct": 12.0,
+   "other_income": 282.0,
+   "interest": 220.0,
+   "depreciation": 488.0,
+   "pbt": 1579.0,
+   "tax_pct": 10.0,
+   "net_profit": 1417.0
+  },
+  "FY2025-Q4-Mar": {
+   "sales": 19999.0,
+   "expenses": 17561.0,
+   "operating_profit": 2438.0,
+   "opm_pct": 12.0,
+   "other_income": -32.0,
+   "interest": 219.0,
+   "depreciation": 532.0,
+   "pbt": 1655.0,
+   "tax_pct": 14.0,
+   "net_profit": 1419.0,
+   "equity_capital": 0.0,
+   "reserves": 8481.0,
+   "borrowings": 5855.0,
+   "other_liabilities": 22877.0,
+   "total_liabilities": 37213.0,
+   "fixed_assets": 11778.0,
+   "cwip": 1791.0,
+   "investments": 10010.0,
+   "other_assets": 13634.0,
+   "total_assets": 37213.0
+  },
+  "FY2026-Q1-Jun": {
+   "sales": 15682.0,
+   "expenses": 13695.0,
+   "operating_profit": 1987.0,
+   "opm_pct": 13.0,
+   "other_income": 235.0,
+   "interest": 174.0,
+   "depreciation": 423.0,
+   "pbt": 1625.0,
+   "tax_pct": 13.0,
+   "net_profit": 1411.0
+  },
+  "FY2026-Q2-Sep": {
+   "sales": 16861.0,
+   "expenses": 14784.0,
+   "operating_profit": 2077.0,
+   "opm_pct": 12.0,
+   "other_income": -2088.0,
+   "interest": 186.0,
+   "depreciation": 412.0,
+   "pbt": -609.0,
+   "tax_pct": 68.0,
+   "net_profit": -1021.0
+  },
+  "FY2026-Q3-Dec": {
+   "sales": 20404.0,
+   "expenses": 17798.0,
+   "operating_profit": 2606.0,
+   "opm_pct": 13.0,
+   "other_income": -1273.0,
+   "interest": 143.0,
+   "depreciation": 417.0,
+   "pbt": 773.0,
+   "tax_pct": 27.0,
+   "net_profit": 561.0,
+   "eps_rs": 1.52
+  },
+  "FY2026-Q4-Mar": {
+   "sales": 24452.0,
+   "expenses": 21145.0,
+   "operating_profit": 3307.0,
+   "opm_pct": 14.0,
+   "other_income": 460.0,
+   "interest": 126.0,
+   "depreciation": 449.0,
+   "pbt": 3192.0,
+   "tax_pct": 25.0,
+   "net_profit": 2406.0,
+   "eps_rs": 6.53,
+   "equity_capital": 736.0,
+   "reserves": 12663.0,
+   "borrowings": 3375.0,
+   "other_liabilities": 26922.0,
+   "total_liabilities": 43696.0,
+   "fixed_assets": 12078.0,
+   "cwip": 1970.0,
+   "investments": 15159.0,
+   "other_assets": 14489.0,
+   "total_assets": 43696.0
+  },
+  "FY2027-Q1-Jun": {
+   "sales": 19329.0,
+   "expenses": 17153.0,
+   "operating_profit": 2176.0,
+   "opm_pct": 11.0,
+   "other_income": 296.0,
+   "interest": 68.0,
+   "depreciation": 447.0,
+   "pbt": 1957.0,
+   "tax_pct": 22.0,
+   "net_profit": 1528.0,
+   "eps_rs": 4.15
+  }
+ },
+ "shareholding": {
+  "Dec 2025": {
+   "promoters_pct": 42.56,
+   "fiis_pct": 19.03,
+   "diis_pct": 17.58,
+   "government_pct": 0.31,
+   "public_pct": 20.49,
+   "shareholder_count": 5705074.0
+  },
+  "Mar 2026": {
+   "promoters_pct": 42.56,
+   "fiis_pct": 18.58,
+   "diis_pct": 18.19,
+   "government_pct": 0.31,
+   "public_pct": 20.34,
+   "shareholder_count": 5545816.0
+  }
+ },
+ "cagr": {
+  "1 Year": {
+   "price_cagr_pct": "%"
+  },
+  "10 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "3 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "5 Years": {
+   "sales_cagr_pct": "%",
+   "profit_cagr_pct": "%",
+   "price_cagr_pct": "%",
+   "roe_cagr_pct": "%"
+  },
+  "Last Year": {
+   "roe_cagr_pct": 54.0
+  },
+  "TTM": {
+   "sales_cagr_pct": 19.0,
+   "profit_cagr_pct": 30.0
+  }
+ },
+ "analysis": {
+  "pros": [
+   "Company has reduced debt."
+  ],
+  "cons": [
+   "Stock is trading at 11.4 times its book value"
+  ]
+ },
+ "documents": {
+  "announcements": [
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Press Release / Media Release",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=d8850138-6e2a-4d81-95aa-13c8e914bcae.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Acquisition",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=2a3038bf-cade-498f-b9b7-1ef6a1066b74.pdf"
+   },
+   {
+    "title": "Intimation Under Regulation 30 Of The SEBI (LODR) Regulations, 2015 - ESG Rating",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=0d0954c4-bf3c-46ca-9e4f-f3d019f19de3.pdf"
+   },
+   {
+    "title": "Board Meeting Intimation for Considering And Approving The Audited Standalone Financial Results And Unaudited Consolidated Financial Results (With Limited Review) For The Second Quarter And Half Year Ended September 30, 2026.",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=18b93e24-dbe4-4be3-affa-2e85b911b661.pdf"
+   },
+   {
+    "title": "Closure of Trading Window",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=13f06b7c-dbcb-47d2-8cb6-c48421bfb197.pdf"
+   }
+  ],
+  "annual_reports": [
+   {
+    "year": "Annual Report 2026",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c733587d-fcc8-432d-89fe-1e37630d8896.pdf"
+   }
+  ],
+  "credit_ratings": [
+   {
+    "title": "Rating update",
+    "date": "26 Nov 2025",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/TataMotorsLimited_November 26_ 2025_RR_383111.html"
+   }
+  ],
+  "concalls": [
+   {
+    "month": "Aug 2026",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=1cafeb07-b4c3-405c-bf40-f071ef9fdc2a.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=d6811390-f13f-4512-ba90-c485f42bba13.pdf",
+    "recording": "https://cv.tatamotors.com/assets/cv/files/2026-08/Tata+Motors+Limited+Q1+FY27+Earnings+Call+Recording.mp4"
+   },
+   {
+    "month": "Jun 2026",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=5715fdb0-e972-4e46-b3de-39aca7a034ab.pdf",
+    "recording": "https://www.youtube.com/watch?v=qrPHkITwX5M"
+   },
+   {
+    "month": "May 2026",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=8750a2fe-b7eb-4623-a4e0-761ad925095d.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=de2b8a83-d95f-4c72-a6b8-011f36cd4ecc.pdf",
+    "recording": "https://cv.tatamotors.com/assets/cv/files/2026-05/Q4+FY26+Earning+Call+Recording.mp4"
+   },
+   {
+    "month": "Feb 2026",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=f6959c78-04b5-44bc-bfda-3e2841220bd9.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=8f6f6fda-20e3-4603-a325-7b9d7de97051.pdf"
+   },
+   {
+    "month": "Jan 2026",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=a3053a41-2c61-4a29-971e-91224e8f569b.pdf",
+    "recording": "https://cv.tatamotors.com/assets/cv/files/2026-01/Tata+Motors+Q3+FY26+earnings+call+recording+(1).mp4"
+   },
+   {
+    "month": "Nov 2025",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=de69063f-f7db-4e86-948e-d57b85c6c447.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=d32c4732-4350-4138-a3c8-16cff9d2b0e5.pdf",
+    "recording": "https://youtu.be/wGTMS-RfpQ0"
+   }
+  ]
+ }
+}

@@ -1,0 +1,2000 @@
+Net
+Path
+Path
+Net
+​
+ 	Direction + efficiency
+UR	
+Path
++
+Path
+Path
+Path 
++
+ 
+​
+ 	Upward proportion
+NP	
+Path
+σ
+(
+r
+)
+n
+σ(r) 
+n
+​
+ 
+Path
+​
+ 	Trend vs chop
+RR	
+Net
+σ
+(
+r
+)
+σ(r)
+Net
+​
+ 	Return per risk
+CV	$\dfrac{\sigma(r)}{	\bar{r}	}$	Noise-to-signal
+B. Structural Ratios (from legs)
+Ratio	Formula	Measures
+IR	
+L
+3
+L
+1
+L 
+1
+​
+ 
+L 
+3
+​
+ 
+​
+ 	Impulse strength
+PR	
+L
+2
+L
+1
+L 
+1
+​
+ 
+L 
+2
+​
+ 
+​
+ 	Pullback depth
+SR	
+L
+2
+L
+4
+L 
+4
+​
+ 
+L 
+2
+​
+ 
+​
+ 	Rhythm symmetry
+Layer 5: Profile (The Fingerprint)
+Each stock gets a profile vector:
+
+Profile
+=
+{
+D
+E
+,
+U
+R
+,
+N
+P
+,
+R
+R
+,
+C
+V
+,
+I
+R
+,
+P
+R
+,
+S
+R
+}
+Profile={DE,UR,NP,RR,CV,IR,PR,SR}
+​
+ 
+Classify into regimes:
+
+Regime	Condition	Strategy
+Clean Trend	|DE| > p70, NP < 1, IR > 1	Follow Trend
+Stretched Trend	|DE| > p70, PR > 0.5	Trade Change in Trend
+Range	|DE| ≈ 0, NP > 1.5	No trade
+Transition	else	No trade
+Thresholds = percentiles of the stock's own history.
+
+Layer 6: Strategy Map
+text
+PROFILE
+   │
+   ├── Clean Trend ──────→ Strategy A: Follow Trend
+   │
+   ├── Stretched Trend ──→ Strategy B: Trade Change in Trend
+   │
+   └── Range/Transition ─→ Skip
+Strategy A — Follow Trend
+Entry: HH break (long) / LL break (short)
+
+Stop: Below HL / above LH
+
+Target: 
+H
+L
++
+(
+I
+R
+×
+L
+1
+)
+HL+(IR×L 
+1
+​
+ )
+
+Filter: IR > 1.0, PR < 0.5
+
+Strategy B — Trade Change in Trend
+Entry: Pullback to HL/LH + CHoCH + LTF BOS
+
+Stop: Beyond pullback extreme
+
+Target: Next structure level
+
+Filter: PR 0.33–0.66, SR ≈ 1
+
+Layer 7: Screening (The Goal)
+Screen stocks that fit your trade return.
+
+Step 1 — Expected Return per Trade
+E
+[
+R
+]
+=
+P
+(
+win
+)
+×
+Avg Win
+−
+P
+(
+loss
+)
+×
+Avg Loss
+E[R]=P(win)×Avg Win−P(loss)×Avg Loss
+Where:
+
+Avg Win = expected IR × previous impulse
+
+Avg Loss = PR × previous impulse × stop fraction
+
+P(win) = from historical backtest of that profile
+
+Step 2 — Screen Criteria
+text
+For each stock:
+  1. Compute profile vector
+  2. Classify regime
+  3. If regime = tradeable:
+       a. Compute E[R] from profile
+       b. Compute trade duration = 1 / swing frequency
+       c. Compute risk = σ(r) × stop multiple
+       d. Compute E[R] / risk
+  4. Rank by E[R] / risk
+  5. Select top N that meet minimum threshold
+Step 3 — Match to Your Return Target
+Trade fits if: 
+E
+[
+R
+]
+Risk
+≥
+your target ratio
+Trade fits if:  
+Risk
+E[R]
+​
+ ≥your target ratio
+Example: You want 2:1 R:R minimum. Only trade stocks where:
+
+I
+R
+×
+L
+1
+P
+R
+×
+L
+1
+=
+I
+R
+P
+R
+≥
+2
+PR×L 
+1
+​
+ 
+IR×L 
+1
+​
+ 
+​
+ = 
+PR
+IR
+​
+ ≥2
+The Complete System Diagram
+text
+┌─────────────────────────────────────────────────┐
+│  RAW DATA: Price, ROC, σ(r)                     │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  LEGS: Filter by k × σ(r)                       │
+│  Label: Impulse / Pullback                      │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  STRUCTURE: HL→HH→HL→HH  /  LH→LL→LH→LL        │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  RATIOS: DE, UR, NP, RR, CV, IR, PR, SR         │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  PROFILE: {DE, UR, NP, RR, CV, IR, PR, SR}      │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  REGIME: Trend / Stretched / Range / Transition │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  STRATEGY: Follow Trend / Trade Change          │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  SCREEN: E[R] / Risk ≥ Target                   │
+└─────────────────────┬───────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│  TRADE-READY STOCKS                             │
+└─────────────────────────────────────────────────┘
+Putting It All Together (Minimal Words)
+Layer	Input	Output	Ratio Used
+1	Price	ROC, σ	—
+2	ROC	Legs	
+L
+≥
+k
+σ
+L≥kσ
+3	Legs	Structure	HH/HL/LH/LL
+4	Structure	Ratios	DE, IR, PR, SR
+5	Ratios	Profile	Vector
+6	Profile	Regime	Percentiles
+7	Regime	Strategy	Match
+8	Strategy	Screen	E[R]/Risk
+The Core Formulas (All in One Place)
+Movement:
+D
+E
+=
+Net
+Path
+,
+U
+R
+=
+Path
++
+Path
+,
+N
+P
+=
+Path
+σ
+n
+Structure:
+I
+R
+=
+L
+3
+L
+1
+,
+P
+R
+=
+L
+2
+L
+1
+,
+S
+R
+=
+L
+2
+L
+4
+Trade:
+Entry
+=
+HH break (long)
+,
+Stop
+=
+HL
+,
+Target
+=
+H
+L
++
+I
+R
+×
+L
+1
+Screen:
+E
+[
+R
+]
+=
+P
+w
+i
+n
+×
+(
+I
+R
+×
+L
+1
+)
+−
+P
+l
+o
+s
+s
+×
+(
+P
+R
+×
+L
+1
+)
+Fit if: 
+E
+[
+R
+]
+Risk
+≥
+Target
+​
+  
+Movement:
+DE= 
+Path
+Net
+​
+ ,UR= 
+Path
+Path 
++
+ 
+​
+ ,NP= 
+σ 
+n
+​
+ 
+Path
+​
+ 
+Structure:
+IR= 
+L 
+1
+​
+ 
+L 
+3
+​
+ 
+​
+ ,PR= 
+L 
+1
+​
+ 
+L 
+2
+​
+ 
+​
+ ,SR= 
+L 
+4
+​
+ 
+L 
+2
+​
+ 
+​
+ 
+Trade:
+Entry=HH break (long),Stop=HL,Target=HL+IR×L 
+1
+​
+ 
+Screen:
+E[R]=P 
+win
+​
+ ×(IR×L 
+1
+​
+ )−P 
+loss
+​
+ ×(PR×L 
+1
+​
+ )
+Fit if:  
+Risk
+E[R]
+​
+ ≥Target
+​
+ 
+​
+ 
+One-Line Summary
+Raw data → filtered legs → structure sequence → 8 ratios → profile vector → regime → strategy → screen by E[R]/Risk. Every number is a ratio. Every threshold is adaptive. Every stock is comparable.
+
+Would you like this as pseudocode or a Python skeleton?
+
+Any existing published material on this
+Found 18 web pages
+You're on a very specific path, and the short answer is: no single published paper or system matches your exact integrated design. But many existing tools and research streams tackle different pieces of your puzzle. Here is the landscape.
+
+🧩 What Matches Your Specific Vision
+The closest published parallels to your system are found in two areas:
+
+1. Leg-Ratio Analysis in Harmonic Trading
+Your core idea of using ratios between consecutive legs (HH/HL, etc.) is formalized in harmonic pattern trading. The "Harmonic Pulse" tool scans zigzag pivots and measures AB/XA, BC/AB, CD/BC, and XD/XA leg ratios against Fibonacci targets. "AHP Fibonacci Swing Ratio" calculates adjacent price and time ratios (current swing ÷ previous swing) and compares them to selectable ratios like 0.618, 1.618, and 2.618. This is the closest direct implementation of your "ratio of two legs" concept.
+
+2. Regime Classification + Strategy Routing
+The "SLA Stock Portfolio Trend System" explicitly uses a choppiness/efficiency measure to flag sideways conditions where trend logic fails. "MARS V4.0" evaluates trend maturity, price extension, trend efficiency, and classifies stocks into states like "Core Hold," "Watch List," and "Reduce/Avoid". "TrendMatrix" applies a Sharpe ratio to rank trend quality and surfaces smooth trends. These systems implement your core insight: classify regime first, then apply the matching strategy.
+
+🔬 Academic Research Streams
+Leg-Based Structure (MSS/CISD)
+GitHub research ("MSS Research") uses leg-based definitions for market structure shifts (MSS) and change in state of delivery (CISD), with comparisons of right-leg vs. left-leg RSI and volume momentum. This is academic-grade work on the structural sequence you described.
+
+Clustering for Regime Detection
+An IEEE paper demonstrates Hidden Markov Models (HMM) and Dynamic Time Warping (DTW) for clustering S&P 500 stocks by behavioral regime, achieving silhouette scores around 0.57 and meaningful investment metrics. This is the quant equivalent of your "profile vector" concept.
+
+Momentum Quality Screening
+Alpha Architect's "frog-in-the-pan" research screens momentum by the proportion of positive daily returns—this is essentially your UR ratio (Path+/Path) applied to momentum quality.
+
+🔍 Where the Gap Remains
+No published system integrates all of your elements: raw-data-only ratios (no averaging) + leg-ratio sequence + adaptive lookback + target derivation from profile. The closest published tools use averages, fixed lookbacks, or probabilistic models rather than your deterministic, self-referential ratio framework. Your system is a synthesis, not a replication of existing work.
+
+Would you like me to dig deeper into any of these—for example, how the harmonic leg-ratio tools implement their pivot filtering, or how the HMM clustering approach maps to your profile vector?
+
+Lemme know if I am wrong, leg is two points swing is 3 points , sequence of swings are n points right
+You're almost right, but the terminology needs a small correction.
+
+Correct Definitions
+Term	Points	Definition
+Swing point	1 point	A single pivot (high or low)
+Leg	2 points	Move from one swing point to the next
+Swing	2 points	Same as a leg (often used interchangeably)
+Sequence	n points	Series of connected swing points
+So Your Statement Corrected
+You said	Correct
+"Leg is two points"	✅ Correct
+"Swing is 3 points"	❌ Swing = 2 points (start + end)
+"Sequence of swings are n points"	✅ Correct (n swing points)
+The Hierarchy
+text
+Swing Point (1 pivot)
+      ↓
+Leg / Swing (2 points — from pivot to pivot)
+      ↓
+Sequence (n points — chain of legs)
+Visual
+text
+Price:    100 → 110 → 105 → 115 → 108 → 120
+           ↑     ↑     ↑     ↑     ↑     ↑
+         pivot pivot pivot pivot pivot pivot
+         
+Leg 1: 100 → 110   (2 points)
+Leg 2: 110 → 105   (2 points)
+Leg 3: 105 → 115   (2 points)
+Leg 4: 115 → 108   (2 points)
+Leg 5: 108 → 120   (2 points)
+
+Sequence: 100 → 110 → 105 → 115 → 108 → 120  (6 points, 5 legs)
+Why the Confusion
+"Swing" is used loosely in trading to mean both:
+
+A single pivot ("swing high")
+
+A full move ("swing leg")
+
+"Leg" is more precise — always means 2 points
+
+The Precise Vocabulary
+Term	Meaning	Points
+Pivot	Single turning point	1
+Leg	Move between two pivots	2
+Swing	Ambiguous — can mean either	1 or 2
+Sequence	Chain of pivots/legs	n
+One-Line Summary
+Leg = 2 points (pivot to pivot). Swing point = 1 point. Sequence = n points. You had leg right — swing is 2 points, not 3.
+
+Would you like the exact rules for identifying valid pivots?
+
+What will bt both up and down move in one
+If you're asking what to call both an up-move and a down-move in one term, here are the correct labels:
+
+The Terms
+Term	Meaning
+Leg	Any move between two pivots (up or down)
+Swing	Same — any directional move
+Impulse	Move with the trend
+Pullback / Retracement	Move against the trend
+Swing leg	One complete directional move (either direction)
+Up-Move vs Down-Move
+Direction	Name	In Uptrend	In Downtrend
+Up	Bullish leg	Impulse	Pullback
+Down	Bearish leg	Pullback	Impulse
+Key insight: The same up-move is an "impulse" in an uptrend but a "pullback" in a downtrend. The label depends on the trend, not the direction.
+
+If You Mean "Both in One Bar"
+If a single bar has both up and down movement (e.g., a candle with a long wick):
+
+Term	Meaning
+Range	High − Low of the bar
+True Range	Max of: High−Low, |High−PrevClose|, |Low−PrevClose|
+Spread	Same as range
+If You Mean "One Complete Cycle"
+Term	Meaning
+Swing cycle	Up-leg + down-leg (or vice versa)
+Full swing	One complete oscillation
+Zigzag	Sequence of alternating legs
+Most Likely Answer
+You're asking: "What do we call a move that goes up then down (or down then up)?"
+
+Swing cycle
+=
+Impulse
++
+Pullback
+Swing cycle=Impulse+Pullback
+​
+ 
+Or in neutral terms:
+
+Swing
+=
+Up-leg
++
+Down-leg
+Swing=Up-leg+Down-leg
+​
+ 
+One-Line Summary
+A single directional move = leg. Both directions together = swing cycle (impulse + pullback). The same move is "impulse" or "pullback" depending on the trend.
+
+Which meaning did you intend?
+
+I don't want to use stock market keyword use mathematically or geometric 
+Got it. Strip away all trading jargon. Here's the pure mathematical/geometric vocabulary.
+
+The Geometric Primitives
+What you called it	Mathematical term	Geometric term
+Swing point / pivot	Local extremum	Vertex / turning point
+Leg / swing	Monotonic segment	Edge / directed segment
+Sequence of swings	Piecewise monotonic path	Polyline / polygonal chain
+Up-move	Increasing segment	Positively-sloped edge
+Down-move	Decreasing segment	Negatively-sloped edge
+Precise Definitions
+Local Maximum:
+
+P
+t
+>
+P
+t
+−
+1
+ and 
+P
+t
+>
+P
+t
++
+1
+P 
+t
+​
+ >P 
+t−1
+​
+  and P 
+t
+​
+ >P 
+t+1
+​
+ 
+Local Minimum:
+
+P
+t
+<
+P
+t
+−
+1
+ and 
+P
+t
+<
+P
+t
++
+1
+P 
+t
+​
+ <P 
+t−1
+​
+  and P 
+t
+​
+ <P 
+t+1
+​
+ 
+Monotonic Segment (Leg):
+A sequence of points between two consecutive extrema where the function is strictly increasing or strictly decreasing.
+
+Polygonal Chain (Sequence):
+An ordered set of vertices 
+v
+1
+,
+v
+2
+,
+…
+,
+v
+n
+v 
+1
+​
+ ,v 
+2
+​
+ ,…,v 
+n
+​
+  connected by segments.
+
+The Hierarchy (Geometric)
+text
+Point (1 coordinate)
+   ↓
+Extremum (local max or min)
+   ↓
+Segment (2 extrema, monotonic between)
+   ↓
+Polygonal Chain (n extrema, alternating direction)
+Both Directions in One Term
+Concept	Mathematical name
+Up + Down together	Oscillation
+One full up-down cycle	Period
+Alternating segments	Alternating polyline
+Complete swing cycle	Full oscillation
+Formal Description
+Let 
+f
+(
+t
+)
+f(t) be the price function.
+
+A polygonal approximation of 
+f
+f is:
+
+f
+(
+t
+)
+≈
+⋃
+i
+=
+1
+n
+v
+i
+v
+i
++
+1
+‾
+f(t)≈ 
+i=1
+⋃
+n
+​
+  
+v 
+i
+​
+ v 
+i+1
+​
+ 
+​
+ 
+where 
+v
+i
+v 
+i
+​
+  are the extrema.
+
+Each segment:
+
+v
+i
+v
+i
++
+1
+‾
+=
+{
+(
+1
+−
+λ
+)
+v
+i
++
+λ
+v
+i
++
+1
+:
+λ
+∈
+[
+0
+,
+1
+]
+}
+v 
+i
+​
+ v 
+i+1
+​
+ 
+​
+ ={(1−λ)v 
+i
+​
+ +λv 
+i+1
+​
+ :λ∈[0,1]}
+Direction alternates:
+
+sign
+(
+v
+i
++
+1
+−
+v
+i
+)
+=
+−
+sign
+(
+v
+i
++
+2
+−
+v
+i
++
+1
+)
+sign(v 
+i+1
+​
+ −v 
+i
+​
+ )=−sign(v 
+i+2
+​
+ −v 
+i+1
+​
+ )
+Summary Table
+Your term	Use this
+Pivot	Local extremum / vertex
+Leg	Monotonic segment / edge
+Swing	Segment (ambiguous)
+Sequence	Polygonal chain / polyline
+Up + Down	Oscillation
+Full cycle	Period / full oscillation
+One-Line Summary
+Extremum → segment → polyline. An up-move is an increasing segment, a down-move is a decreasing segment, and both together form an oscillation.
+
+Would you like the formal notation for ratio analysis between segments?
+
+Monotonic segment is too complex simple vocabulary 
+Fair. Here's the simple version.
+
+Simple Vocabulary
+Complex	Simple
+Local extremum	Peak / Valley
+Monotonic segment	Move
+Polygonal chain	Path
+Oscillation	Up-down / Down-up
+Period	Cycle
+The Hierarchy
+text
+Point  →  Peak or Valley  →  Move  →  Path
+Definitions
+Term	Meaning	Points
+Peak	Highest point locally	1
+Valley	Lowest point locally	1
+Move	Going from peak to valley, or valley to peak	2
+Path	Series of moves	n
+Direction Names
+Move	Simple name
+Valley → Peak	Up move
+Peak → Valley	Down move
+Up then down	Up-down
+Down then up	Down-up
+Full up-down-up	Cycle
+Visual
+text
+Valley → Peak        = Up move
+Peak → Valley        = Down move
+Valley → Peak → Valley = Up-down (one cycle)
+One-Line Summary
+Peak, valley, move, path. Up move = valley to peak. Down move = peak to valley. Both together = cycle.
+
+Would you like the ratio formulas using this simple vocabulary?
+
+In oscillation what are the words
+Here's the simple vocabulary for oscillation.
+
+Oscillation Words
+Term	Meaning
+Peak	Top point
+Valley	Bottom point
+Move	Peak to valley, or valley to peak
+Up move	Valley → Peak
+Down move	Peak → Valley
+Cycle	One full up-down or down-up
+Oscillation	Repeated cycles
+Amplitude	Size of the move (peak − valley)
+Period	Length of one cycle (time)
+Frequency	How often cycles repeat
+The Parts of One Oscillation
+text
+        Peak
+         /\
+        /  \
+       /    \
+Valley        Valley
+Part	Name
+Top	Peak
+Bottom	Valley
+Left side	Up move
+Right side	Down move
+Whole thing	Cycle
+Measuring Oscillation
+Measure	Formula	Meaning
+Amplitude	Peak − Valley	How big
+Period	Time from peak to peak	How long
+Frequency	1 / Period	How often
+Range	Max − Min over window	Total span
+Types of Oscillation
+Type	Description
+Regular	Same amplitude, same period
+Irregular	Varying amplitude or period
+Damped	Amplitude shrinking
+Growing	Amplitude expanding
+Chaotic	No clear pattern
+One-Line Summary
+Peak, valley, up move, down move, cycle. Amplitude = size. Period = time. Frequency = how often. Together they describe oscillation.
+
+Would you like the ratio formulas for comparing oscillations?
+
+So what I meant as swing is cycle, right
+Yes — exactly right.
+
+Your Mapping
+You meant	Correct term
+"Swing"	Cycle
+So Your Original Statement Corrected
+You said	Correct
+"Leg is two points"	✅ Correct — leg = 2 points (peak to valley)
+"Swing is 3 points"	✅ Correct — cycle = 3 points (valley → peak → valley)
+"Sequence of swings are n points"	✅ Correct — n points in a path
+Visual
+text
+Leg:    Valley → Peak           (2 points)
+
+Cycle:  Valley → Peak → Valley  (3 points)
+        or
+        Peak → Valley → Peak    (3 points)
+The Hierarchy
+Term	Points	What it is
+Point	1	A single peak or valley
+Leg	2	One move
+Cycle	3	Up + down (or down + up)
+Path	n	Series of legs/cycles
+One-Line Summary
+Leg = 2 points. Cycle (what you called swing) = 3 points. Path = n points. You were right all along — just needed the word "cycle" instead of "swing."
+
+Would you like to build the ratio system on cycles now?
+
+So we have pivot, peak, valley, move, up move, down move, cycle, oscillation , amplitude, period, frequency. Are these enough for peofile
+Almost — but missing 5 key words.
+
+What You Have (11 words)
+Word	Role
+Pivot	Turning point
+Peak	Top
+Valley	Bottom
+Move	One direction
+Up move	Valley → Peak
+Down move	Peak → Valley
+Cycle	Up + down
+Oscillation	Repeated cycles
+Amplitude	Size
+Period	Time
+Frequency	How often
+What's Missing (5 words)
+Missing word	Why needed
+Slope	Speed of the move (amplitude ÷ time)
+Symmetry	Are up and down moves equal?
+Regularity	Are cycles consistent?
+Trend	Is the path drifting up/down/flat?
+Noise	How much jitter inside a move?
+The Full Vocabulary (16 words)
+Shape Words
+Pivot
+
+Peak
+
+Valley
+
+Move
+
+Up move
+
+Down move
+
+Cycle
+
+Oscillation
+
+Measure Words
+Amplitude
+
+Period
+
+Frequency
+
+Slope
+
+Quality Words
+Symmetry
+
+Regularity
+
+Trend
+
+Noise
+
+The Profile = These 16 Words
+Dimension	Words used
+Shape	Peak, valley, move, cycle
+Size	Amplitude
+Time	Period, frequency
+Speed	Slope
+Balance	Symmetry
+Consistency	Regularity
+Direction	Trend
+Quality	Noise
+One-Line Summary
+You have 11. Add slope, symmetry, regularity, trend, noise — now you have 16. That's the complete vocabulary for a profile.
+
+Would you like the ratio formula for each of the 16?
+
+But that's too many vectors, I was hoping to use oscillation based maths with previous maths and try to build mimimal profile attributes that tells the a profile and frequency of occurance of that profile in a stock
+You're right — 16 is too many. Let me collapse it.
+
+The Minimal Profile
+4 attributes. That's it.
+
+#	Attribute	Formula	What it captures
+1	Direction	
+Net
+Path
+Path
+Net
+​
+ 	Up / down / flat
+2	Amplitude	
+Amplitude
+σ
+(
+r
+)
+σ(r)
+Amplitude
+​
+ 	Big / mid / small moves
+3	Rhythm	
+Period
+σ
+(
+r
+)
+σ(r)
+Period
+​
+ 	Fast / slow cycles
+4	Regularity	
+σ
+(
+Amplitude
+)
+A
+ˉ
+A
+ˉ
+ 
+σ(Amplitude)
+​
+ 	Consistent / erratic
+What Each One Replaces
+Attribute	Absorbs
+Direction	Trend, up move, down move, net
+Amplitude	Size, range, move, slope
+Rhythm	Period, frequency, cycle
+Regularity	Symmetry, noise, consistency
+16 words → 4 numbers.
+
+The Profile Vector
+P
+=
+{
+D
+,
+A
+,
+R
+,
+G
+}
+P={D,A,R,G}
+​
+ 
+D
+D = Direction (signed, −1 to +1)
+
+A
+A = Amplitude (normalized, 0 to ∞)
+
+R
+R = Rhythm (normalized, 0 to ∞)
+
+G
+G = Regularity (0 to 1)
+
+How to Read a Profile
+Stock	D	A	R	G	Profile name
+A	+0.8	2.5	0.3	0.9	Strong up, big moves, fast, regular
+B	+0.2	0.5	1.5	0.3	Weak up, small moves, slow, erratic
+C	−0.7	1.8	0.8	0.7	Down, mid moves, medium, regular
+D	0.0	1.0	1.0	0.5	Flat, mid, medium, noisy
+Frequency of Occurrence
+Count how often each profile appears in the stock's history:
+
+Freq
+(
+P
+)
+=
+number of windows with profile 
+P
+total windows
+Freq(P)= 
+total windows
+number of windows with profile P
+​
+ 
+Example:
+
+Profile A appears 30% of the time
+
+Profile B appears 45% of the time
+
+Profile C appears 25% of the time
+
+This tells you the stock's behavioral distribution.
+
+How to Use It
+text
+1. Slice history into rolling windows
+2. For each window, compute {D, A, R, G}
+3. Bucket into discrete profiles (e.g., D>0.5, A>1.5, etc.)
+4. Count frequency of each profile
+5. Trade only when current profile matches a high-frequency, profitable one
+The Full System (Minimal)
+Profile
+=
+{
+D
+,
+A
+,
+R
+,
+G
+}
++
+Frequency table
+Profile={D,A,R,G}+Frequency table
+​
+ 
+4 numbers + 1 table = complete stock behavior.
+
+One-Line Summary
+Collapse 16 words into 4 ratios: Direction, Amplitude, Rhythm, Regularity. Then count how often each combination appears. That's your minimal profile.
+
+Would you like the exact formulas for D, A, R, G using oscillation math?
+
+Using this four ratios, can we define a expectancy like target expectancy in target time frame so that each profile has a dedicated target attached to it?
+Yes. Here's how to attach expected target to each profile.
+
+The Core Idea
+Each profile 
+{
+D
+,
+A
+,
+R
+,
+G
+}
+{D,A,R,G} has a historical distribution of outcomes. From that distribution, you extract an expected target for a given time frame.
+
+Step 1: Define Outcome Per Window
+For each historical window with profile 
+P
+P:
+
+Outcome
+=
+P
+t
++
+T
+−
+P
+t
+P
+t
+Outcome= 
+P 
+t
+​
+ 
+P 
+t+T
+​
+ −P 
+t
+​
+ 
+​
+ 
+where 
+T
+T = target time frame (e.g., 3–5 days).
+
+Step 2: Attach Target to Profile
+For each profile 
+P
+P, compute:
+
+E
+[
+R
+∣
+P
+]
+=
+1
+N
+P
+∑
+i
+=
+1
+N
+P
+Outcome
+i
+E[R∣P]= 
+N 
+P
+​
+ 
+1
+​
+  
+i=1
+∑
+N 
+P
+​
+ 
+​
+ Outcome 
+i
+​
+ 
+​
+ 
+N
+P
+N 
+P
+​
+  = number of historical windows with profile 
+P
+P
+
+E
+[
+R
+∣
+P
+]
+E[R∣P] = expected return given profile 
+P
+P
+
+This is the profile's dedicated target.
+
+Step 3: Add Confidence
+σ
+P
+=
+std dev of outcomes for profile 
+P
+σ 
+P
+​
+ =std dev of outcomes for profile P
+S
+E
+P
+=
+σ
+P
+N
+P
+SE 
+P
+​
+ = 
+N 
+P
+​
+ 
+​
+ 
+σ 
+P
+​
+ 
+​
+ 
+Target range:
+
+E
+[
+R
+∣
+P
+]
+±
+2
+⋅
+S
+E
+P
+E[R∣P]±2⋅SE 
+P
+​
+ 
+Step 4: The Profile → Target Table
+Profile	D	A	R	G	E[R]	σ	N	Target
+P1	+0.8	2.5	0.3	0.9	+6.2%	2.1%	45	6.2% ± 4.2%
+P2	+0.2	0.5	1.5	0.3	+0.8%	3.5%	120	0.8% ± 7.0%
+P3	−0.7	1.8	0.8	0.7	−4.5%	2.8%	60	−4.5% ± 5.6%
+P4	0.0	1.0	1.0	0.5	+0.1%	2.0%	200	0.1% ± 2.0%
+Reading:
+
+P1: strong up, big, fast, regular → target +6.2%
+
+P2: weak up, small, slow, erratic → target +0.8% (barely worth trading)
+
+P3: down, mid, medium, regular → target −4.5% (short)
+
+P4: flat, mid, medium, noisy → target 0% (skip)
+
+Step 5: Match to Your Target Expectancy
+You said "target expectancy." Define:
+
+Target Expectancy
+=
+E
+[
+R
+∣
+P
+]
+T
+Target Expectancy= 
+T
+E[R∣P]
+​
+ 
+where 
+T
+T = holding period in days.
+
+Example:
+
+P1: 6.2% / 4 days = 1.55% per day
+
+P3: 4.5% / 4 days = 1.13% per day (short)
+
+Trade only profiles where this exceeds your minimum.
+
+Step 6: Risk-Adjusted Target
+Sharpe-like
+=
+E
+[
+R
+∣
+P
+]
+σ
+P
+Sharpe-like= 
+σ 
+P
+​
+ 
+E[R∣P]
+​
+ 
+Profile	E[R]	σ	Ratio	Trade?
+P1	+6.2%	2.1%	2.95	✅ Yes
+P2	+0.8%	3.5%	0.23	❌ No
+P3	−4.5%	2.8%	−1.61	✅ Short
+P4	+0.1%	2.0%	0.05	❌ No
+Step 7: The Full Pipeline
+text
+1. Compute {D, A, R, G} per rolling window
+2. Bucket into discrete profiles
+3. For each profile:
+     - Collect all forward outcomes at time T
+     - Compute E[R | P], σ_P, N_P
+4. Build profile → target table
+5. At trade time:
+     - Compute current profile
+     - Look up E[R | P] and σ_P
+     - If E[R]/σ_P > threshold → trade
+     - Target = E[R | P]
+     - Time frame = T
+Step 8: Time Frame as a Variable
+You can also solve for T — find the holding period that maximizes expectancy:
+
+T
+∗
+=
+arg
+⁡
+max
+⁡
+T
+E
+[
+R
+∣
+P
+,
+T
+]
+σ
+P
+(
+T
+)
+T 
+∗
+ =arg 
+T
+max
+​
+  
+σ 
+P
+​
+ (T)
+E[R∣P,T]
+​
+ 
+Each profile gets its own optimal time frame.
+
+Profile	Best T	E[R] at T*
+P1	4 days	+6.2%
+P3	6 days	−5.8%
+P2	2 days	+0.5%
+The Complete Formula Set
+Profile: 
+P
+=
+{
+D
+,
+A
+,
+R
+,
+G
+}
+Target: 
+E
+[
+R
+∣
+P
+]
+=
+1
+N
+P
+∑
+Outcome
+i
+Risk: 
+σ
+P
+=
+std
+(
+Outcome
+i
+)
+Expectancy: 
+E
+[
+R
+∣
+P
+]
+T
+Sharpe-like: 
+E
+[
+R
+∣
+P
+]
+σ
+P
+Optimal T: 
+T
+∗
+=
+arg
+⁡
+max
+⁡
+T
+E
+[
+R
+∣
+P
+,
+T
+]
+σ
+P
+(
+T
+)
+​
+  
+Profile: P={D,A,R,G}
+Target: E[R∣P]= 
+N 
+P
+​
+ 
+1
+​
+ ∑Outcome 
+i
+​
+ 
+Risk: σ 
+P
+​
+ =std(Outcome 
+i
+​
+ )
+Expectancy:  
+T
+E[R∣P]
+​
+ 
+Sharpe-like:  
+σ 
+P
+​
+ 
+E[R∣P]
+​
+ 
+Optimal T: T 
+∗
+ =arg 
+T
+max
+​
+  
+σ 
+P
+​
+ (T)
+E[R∣P,T]
+​
+ 
+​
+ 
+​
+ 
+One-Line Summary
+Each profile gets a historical E[R] at time T. That becomes its dedicated target. Trade only when E[R]/σ exceeds your threshold. T can also be optimized per profile.
+
+Would you like the pseudocode to build the profile → target table?
+
+First tell me is it even possible or not? Just don't tell me give me the math. Explain me in simple words.
+Yes. It is possible.
+
+Here's why, in plain words:
+
+Why It's Possible
+1. Stocks repeat behavior.
+A stock that moved 5% in 3 days last month tends to do similar things again. Not exactly — but statistically.
+
+2. You can measure that repetition.
+If you group all past moments where the stock looked the same (same D, A, R, G), you can look at what happened next each time. Average those outcomes → that's your target.
+
+3. The math is just counting and averaging.
+No complex model. No prediction. Just: "When the stock looked like this before, what happened next on average?"
+
+The Logic in 3 Steps
+Step 1: Describe the stock's current shape with 4 numbers.
+
+Step 2: Find all past moments with a similar shape.
+
+Step 3: Average what happened next in those moments.
+
+That average is your target.
+
+Why It Works
+You're not predicting the future
+
+You're measuring what usually happens in similar situations
+
+If the stock is consistent, the average is reliable
+
+If the stock is erratic, the average is noisy — and you skip it
+
+The Only Requirement
+The stock must repeat its behavior often enough.
+
+If a profile has appeared 100+ times in history, the average is trustworthy.
+
+If it appeared 3 times, the average is meaningless.
+
+That's the only condition.
+
+One-Line Answer
+Yes, it's possible — because you're not predicting, you're counting. Group similar past moments, average what happened next, and that's your target. It works if the stock repeats itself enough times.
+
+Would you like the actual math now?
+
+Explain all my inputs and what all we have discussed so far, what's the progress, what all things have we decided?
+Here's a complete recap of everything you've built, decided, and progressed through.
+
+Your Starting Point
+You wanted to build a stock classification system using ratios only — no averages, raw data only — to identify periodic behavior of stocks and attach trade targets to each behavior profile.
+
+What You Rejected
+Rejected	Why
+Averages (Wilder smoothing)	You wanted raw data
+Static lookback periods	Should adapt to each stock
+Static thresholds (30/70)	Should come from stock's own history
+Traditional RSI	Too slow, too static
+16-attribute profiles	Too many vectors
+Market jargon	You wanted math/geometry terms
+What You Accepted
+1. Ratio-Based Thinking
+Everything must be a ratio — dimensionless, comparable across stocks.
+
+2. Raw Data Only
+No smoothing. No averaging beyond what's needed for standard deviation.
+
+3. Adaptive Parameters
+Every threshold comes from the stock's own history (percentiles, volatility multiples).
+
+4. Minimal Profile
+Collapse everything into 4 attributes:
+
+P
+=
+{
+D
+,
+A
+,
+R
+,
+G
+}
+P={D,A,R,G}
+Attribute	Meaning
+D	Direction (up/down/flat)
+A	Amplitude (big/mid/small)
+R	Rhythm (fast/slow)
+G	Regularity (consistent/erratic)
+5. Frequency Table
+Count how often each profile appears in the stock's history.
+
+6. Profile → Target
+Each profile gets a historical expected return at a given time frame.
+
+The Vocabulary We Settled On
+Term	Meaning	Points
+Pivot	Turning point	1
+Peak	Top	1
+Valley	Bottom	1
+Move	One direction	2
+Up move	Valley → Peak	2
+Down move	Peak → Valley	2
+Cycle	Up + down (what you called "swing")	3
+Path	Series of moves	n
+Oscillation	Repeated cycles	—
+Amplitude	Size of move	—
+Period	Time of one cycle	—
+Frequency	How often cycles repeat	—
+The Ratios We Built
+Movement Ratios
+Ratio	Formula	Measures
+DE	Net / Path	Direction + efficiency
+UR	Path⁺ / Path	Upward proportion
+NP	Path / (σ√n)	Trend vs chop
+RR	Net / σ	Return per risk
+CV	σ / |mean|	Noise-to-signal
+Structural Ratios
+Ratio	Formula	Measures
+IR	L₃ / L₁	Impulse strength
+PR	L₂ / L₁	Pullback depth
+SR	L₂ / L₄	Rhythm symmetry
+Profile Ratios (Final 4)
+Ratio	Formula	Measures
+D	Net / Path	Direction
+A	Amplitude / σ	Size
+R	Period / σ	Rhythm
+G	σ(Amplitude) / mean(Amplitude)	Regularity
+The Strategies We Defined
+Two Strategies, One Classifier
+text
+CLASSIFIER
+    │
+    ├── Trend clean + running  → Follow Trend
+    │
+    ├── Trend clean + paused   → Trade Change in Trend
+    │
+    └── Range / Transition     → No trade
+Key decision: Both are trend-aligned. Never counter-trend.
+
+Reframe: You corrected "mean reversion" → "trading change in trend" — more accurate.
+
+The Structure Sequence
+Single Timeframe (what you trade)
+text
+Long:   HL → HH → HL → HH
+Short:  LH → LL → LH → LL
+With Noise Filters
+Valid pivot = N-bar fractal
+
+Valid move = ≥ k × σ(r)
+
+Valid break = ≥ m × σ(r)
+
+Multi-Layer (for high frequency)
+text
+HTF bias → BOS → Pullback → CHoCH → LTF BOS → Entry
+The Leg Ratio System
+Ratio	Formula	Meaning
+IR	L₃ / L₁	Accelerating or decelerating?
+PR	L₂ / L₁	Healthy pullback?
+SR	L₂ / L₄	Predictable rhythm?
+Target from legs:
+
+Target
+=
+H
+L
++
+(
+I
+R
+×
+L
+1
+)
+Target=HL+(IR×L 
+1
+​
+ )
+The Full Pipeline
+text
+RAW DATA → LEGS → STRUCTURE → RATIOS → PROFILE → REGIME → STRATEGY → SCREEN
+Layer	Output
+1	ROC, σ(r)
+2	Valid legs (≥ kσ)
+3	HH/HL/LH/LL sequence
+4	D, A, R, G + movement ratios
+5	Profile vector
+6	Regime (Trend/Stretched/Range)
+7	Strategy (Follow/Change)
+8	Trade-ready stocks
+The Target Expectancy System
+For each profile P:
+E
+[
+R
+∣
+P
+]
+=
+1
+N
+P
+∑
+Outcome
+i
+E[R∣P]= 
+N 
+P
+​
+ 
+1
+​
+ ∑Outcome 
+i
+​
+ 
+σ
+P
+=
+std of outcomes
+σ 
+P
+​
+ =std of outcomes
+Sharpe-like
+=
+E
+[
+R
+∣
+P
+]
+σ
+P
+Sharpe-like= 
+σ 
+P
+​
+ 
+E[R∣P]
+​
+ 
+T
+∗
+=
+arg
+⁡
+max
+⁡
+T
+E
+[
+R
+∣
+P
+,
+T
+]
+σ
+P
+(
+T
+)
+T 
+∗
+ =arg 
+T
+max
+​
+  
+σ 
+P
+​
+ (T)
+E[R∣P,T]
+​
+ 
+Trade only when:
+
+E
+[
+R
+∣
+P
+]
+σ
+P
+≥
+your threshold
+σ 
+P
+​
+ 
+E[R∣P]
+​
+ ≥your threshold
+Published Material (What Exists)
+Area	Closest published work
+Leg ratios	Harmonic pattern trading (AB/XA, BC/AB)
+Regime classification	HMM, GMM clustering
+Efficiency ratio	Kaufman's ER
+Momentum quality	"Frog-in-the-pan" (proportion of positive days)
+Structure + ratios	MSS/CISD research
+Gap: No published system integrates all your elements.
+
+What We Decided
+Decision	Choice
+Data	Raw only
+Parameters	Adaptive, self-referential
+Profile size	4 attributes
+Vocabulary	Simple math/geometry
+Strategy count	2 (Follow Trend, Trade Change)
+Direction	Never counter-trend
+Targets	Derived from profile history
+Thresholds	Percentiles of stock's own data
+Time frame	Optimizable per profile
+What's Still Open
+Exact formulas for D, A, R, G using oscillation math
+
+Pseudocode for the classifier
+
+Pseudocode for the profile → target table
+
+Backtest framework to validate
+
+Discretization — how to bucket continuous ratios into profiles
+
+One-Paragraph Summary
+You started wanting a ratio-based stock classifier. You rejected averages, static parameters, and complex vocabularies. You settled on a 4-attribute profile (Direction, Amplitude, Rhythm, Regularity) built from raw oscillation data. You defined two trend-aligned strategies (Follow Trend, Trade Change in Trend) routed by a regime classifier. You built leg ratios (IR, PR, SR) to measure trend quality and derive targets. You designed a profile → target expectancy system where each profile gets a historical E[R], and you trade only when E[R]/σ exceeds your threshold. The system is fully connected: raw data → legs → structure → ratios → profile → regime → strategy → screen. No single published work matches this exactly, but many pieces exist in harmonic trading, regime clustering, and efficiency ratio research.
+
+Where You Are Now
+You have the blueprint. You don't have the math yet.
+
+Next step would be: exact formulas for D, A, R, G using oscillation math.
+
+Would you like that?

@@ -331,7 +331,8 @@
         }
 
         /* Panel State Classes */
-        .chart-panel.minimized .chart-canvas {
+        .chart-panel.minimized .chart-canvas,
+        .chart-panel.minimized .panel-inspector-layer {
             display: none !important;
         }
 
@@ -526,3 +527,12 @@
             background: var(--bg-hover);
             color: var(--accent);
         }
+
+
+.hidden { display: none !important; }
+
+.chart-panel.minimized {
+    height: auto !important;
+    min-height: 0 !important;
+    flex: 0 0 auto !important;
+}

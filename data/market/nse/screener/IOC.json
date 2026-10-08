@@ -1,0 +1,975 @@
+{
+ "symbol": "IOC",
+ "meta": {
+  "source": "screener.in",
+  "url": "https://www.screener.in/company/IOC/",
+  "fetched_at": "2026-10-02T09:08:58+00:00",
+  "schema_version": 1,
+  "fy_end_month": "Mar",
+  "period_key_format": {
+   "annual": "FY<year>-<Mon>, the full fiscal year",
+   "quarterly": "FY<year>-Q<n>-<Mon>, three months ending <Mon>",
+   "shareholding": "<Mon> <year>, point-in-time holding"
+  },
+  "sector_variant": "standard"
+ },
+ "annual": {
+  "FY2015-Mar": {
+   "sales": 437524.0,
+   "expenses": 427348.0,
+   "operating_profit": 10176.0,
+   "opm_pct": 2.3,
+   "other_income": 5806.0,
+   "interest": 3458.0,
+   "depreciation": 4529.0,
+   "pbt": 7995.0,
+   "tax_pct": 34.0,
+   "net_profit": 5273.0,
+   "eps_rs": 3.62,
+   "dividend_payout_pct": 30.0,
+   "cfo": 44529.0,
+   "cfi": -8648.0,
+   "cff": -38374.0,
+   "net_cash_flow": -2493.0,
+   "free_cash_flow": 33778.0,
+   "cfo_to_op": 460.0,
+   "debtor_days": 6.0,
+   "inventory_days": 43.0,
+   "days_payable": 27.0,
+   "cash_conversion_cycle": 21.0,
+   "working_capital_days": -8.0,
+   "roce_pct": 7.0,
+   "equity_capital": 2428.0,
+   "reserves": 65542.0,
+   "borrowings": 55245.0,
+   "other_liabilities": 96794.0,
+   "total_liabilities": 220009.0,
+   "fixed_assets": 66251.0,
+   "cwip": 36324.0,
+   "investments": 23899.0,
+   "other_assets": 93534.0,
+   "total_assets": 220009.0
+  },
+  "FY2016-Mar": {
+   "sales": 347176.0,
+   "expenses": 327478.0,
+   "operating_profit": 19698.0,
+   "opm_pct": 6.0,
+   "other_income": 5053.0,
+   "interest": 3106.0,
+   "depreciation": 4819.0,
+   "pbt": 16827.0,
+   "tax_pct": 33.0,
+   "net_profit": 11242.0,
+   "eps_rs": 7.72,
+   "dividend_payout_pct": 30.0,
+   "cfo": 22944.0,
+   "cfi": -12417.0,
+   "cff": -10367.0,
+   "net_cash_flow": 160.0,
+   "free_cash_flow": 9320.0,
+   "cfo_to_op": 132.0,
+   "debtor_days": 8.0,
+   "inventory_days": 49.0,
+   "days_payable": 28.0,
+   "cash_conversion_cycle": 29.0,
+   "working_capital_days": -18.0,
+   "roce_pct": 14.0,
+   "equity_capital": 2370.0,
+   "reserves": 85765.0,
+   "borrowings": 52880.0,
+   "other_liabilities": 79623.0,
+   "total_liabilities": 220638.0,
+   "fixed_assets": 91347.0,
+   "cwip": 21025.0,
+   "investments": 37181.0,
+   "other_assets": 71084.0,
+   "total_assets": 220638.0
+  },
+  "FY2017-Mar": {
+   "sales": 359942.0,
+   "expenses": 328134.0,
+   "operating_profit": 31809.0,
+   "opm_pct": 9.0,
+   "other_income": 4201.0,
+   "interest": 3465.0,
+   "depreciation": 6223.0,
+   "pbt": 26321.0,
+   "tax_pct": 27.0,
+   "net_profit": 19106.0,
+   "eps_rs": 13.12,
+   "dividend_payout_pct": 47.0,
+   "cfo": 27799.0,
+   "cfi": -14734.0,
+   "cff": -13275.0,
+   "net_cash_flow": -209.0,
+   "free_cash_flow": 14779.0,
+   "cfo_to_op": 109.0,
+   "debtor_days": 9.0,
+   "inventory_days": 80.0,
+   "days_payable": 39.0,
+   "cash_conversion_cycle": 50.0,
+   "working_capital_days": -44.0,
+   "roce_pct": 20.0,
+   "equity_capital": 4739.0,
+   "reserves": 94989.0,
+   "borrowings": 54820.0,
+   "other_liabilities": 104794.0,
+   "total_liabilities": 259343.0,
+   "fixed_assets": 107879.0,
+   "cwip": 10738.0,
+   "investments": 47305.0,
+   "other_assets": 93421.0,
+   "total_assets": 259343.0
+  },
+  "FY2018-Mar": {
+   "sales": 424039.0,
+   "expenses": 384311.0,
+   "operating_profit": 39727.0,
+   "opm_pct": 9.0,
+   "other_income": 3415.0,
+   "interest": 3511.0,
+   "depreciation": 7067.0,
+   "pbt": 32564.0,
+   "tax_pct": 34.0,
+   "net_profit": 21346.0,
+   "eps_rs": 14.65,
+   "dividend_payout_pct": 93.0,
+   "cfo": 26457.0,
+   "cfi": -15779.0,
+   "cff": -10678.0,
+   "net_cash_flow": 1.0,
+   "free_cash_flow": 9661.0,
+   "cfo_to_op": 84.0,
+   "debtor_days": 9.0,
+   "inventory_days": 70.0,
+   "days_payable": 35.0,
+   "cash_conversion_cycle": 43.0,
+   "working_capital_days": -35.0,
+   "roce_pct": 22.0,
+   "equity_capital": 9479.0,
+   "reserves": 100692.0,
+   "borrowings": 58030.0,
+   "other_liabilities": 112693.0,
+   "total_liabilities": 280895.0,
+   "fixed_assets": 113927.0,
+   "cwip": 14348.0,
+   "investments": 47488.0,
+   "other_assets": 105131.0,
+   "total_assets": 280895.0
+  },
+  "FY2019-Mar": {
+   "sales": 527701.0,
+   "expenses": 493844.0,
+   "operating_profit": 33857.0,
+   "opm_pct": 6.0,
+   "other_income": 3129.0,
+   "interest": 4344.0,
+   "depreciation": 7514.0,
+   "pbt": 25127.0,
+   "tax_pct": 33.0,
+   "net_profit": 16894.0,
+   "eps_rs": 11.96,
+   "dividend_payout_pct": 52.0,
+   "cfo": 12422.0,
+   "cfi": -20771.0,
+   "cff": 8334.0,
+   "net_cash_flow": -15.0,
+   "free_cash_flow": -8866.0,
+   "cfo_to_op": 53.0,
+   "debtor_days": 11.0,
+   "inventory_days": 59.0,
+   "days_payable": 31.0,
+   "cash_conversion_cycle": 39.0,
+   "working_capital_days": -27.0,
+   "roce_pct": 16.0,
+   "equity_capital": 9414.0,
+   "reserves": 99476.0,
+   "borrowings": 86359.0,
+   "other_liabilities": 119334.0,
+   "total_liabilities": 314583.0,
+   "fixed_assets": 118708.0,
+   "cwip": 23599.0,
+   "investments": 49940.0,
+   "other_assets": 122336.0,
+   "total_assets": 314583.0
+  },
+  "FY2020-Mar": {
+   "sales": 485660.0,
+   "expenses": 466811.0,
+   "operating_profit": 18850.0,
+   "opm_pct": 3.9,
+   "other_income": -7750.0,
+   "interest": 6028.0,
+   "depreciation": 8766.0,
+   "pbt": -3694.0,
+   "tax_pct": -136.0,
+   "net_profit": 1313.0,
+   "eps_rs": 0.93,
+   "dividend_payout_pct": 297.0,
+   "cfo": 7190.0,
+   "cfi": -26882.0,
+   "cff": 20189.0,
+   "net_cash_flow": 497.0,
+   "free_cash_flow": -22504.0,
+   "cfo_to_op": 48.0,
+   "debtor_days": 10.0,
+   "inventory_days": 56.0,
+   "days_payable": 22.0,
+   "cash_conversion_cycle": 43.0,
+   "working_capital_days": -42.0,
+   "roce_pct": 7.0,
+   "equity_capital": 9181.0,
+   "reserves": 84588.0,
+   "borrowings": 116545.0,
+   "other_liabilities": 100962.0,
+   "total_liabilities": 311276.0,
+   "fixed_assets": 133682.0,
+   "cwip": 29738.0,
+   "investments": 39139.0,
+   "other_assets": 108718.0,
+   "total_assets": 311276.0
+  },
+  "FY2021-Mar": {
+   "sales": 378058.0,
+   "expenses": 339964.0,
+   "operating_profit": 38093.0,
+   "opm_pct": 10.0,
+   "other_income": 4551.0,
+   "interest": 3124.0,
+   "depreciation": 9804.0,
+   "pbt": 29716.0,
+   "tax_pct": 27.0,
+   "net_profit": 21836.0,
+   "eps_rs": 15.46,
+   "dividend_payout_pct": 50.0,
+   "cfo": 48784.0,
+   "cfi": -21058.0,
+   "cff": -27948.0,
+   "net_cash_flow": -222.0,
+   "free_cash_flow": 28621.0,
+   "cfo_to_op": 138.0,
+   "debtor_days": 13.0,
+   "inventory_days": 97.0,
+   "days_payable": 42.0,
+   "cash_conversion_cycle": 68.0,
+   "working_capital_days": -49.0,
+   "roce_pct": 16.0,
+   "equity_capital": 9181.0,
+   "reserves": 101319.0,
+   "borrowings": 102327.0,
+   "other_liabilities": 121416.0,
+   "total_liabilities": 334243.0,
+   "fixed_assets": 143400.0,
+   "cwip": 33052.0,
+   "investments": 48619.0,
+   "other_assets": 109172.0,
+   "total_assets": 334243.0
+  },
+  "FY2022-Mar": {
+   "sales": 598149.0,
+   "expenses": 554888.0,
+   "operating_profit": 43262.0,
+   "opm_pct": 7.0,
+   "other_income": 4334.0,
+   "interest": 4857.0,
+   "depreciation": 11006.0,
+   "pbt": 31733.0,
+   "tax_pct": 24.0,
+   "net_profit": 24184.0,
+   "eps_rs": 17.13,
+   "dividend_payout_pct": 48.0,
+   "cfo": 22791.0,
+   "cfi": -20800.0,
+   "cff": -1595.0,
+   "net_cash_flow": 396.0,
+   "free_cash_flow": 1122.0,
+   "cfo_to_op": 69.0,
+   "debtor_days": 11.0,
+   "inventory_days": 75.0,
+   "days_payable": 31.0,
+   "cash_conversion_cycle": 55.0,
+   "working_capital_days": -32.0,
+   "roce_pct": 16.0,
+   "equity_capital": 9181.0,
+   "reserves": 122105.0,
+   "borrowings": 119463.0,
+   "other_liabilities": 137804.0,
+   "total_liabilities": 388553.0,
+   "fixed_assets": 146889.0,
+   "cwip": 44446.0,
+   "investments": 57787.0,
+   "other_assets": 139432.0,
+   "total_assets": 388553.0
+  },
+  "FY2023-Mar": {
+   "sales": 839472.0,
+   "expenses": 817197.0,
+   "operating_profit": 22275.0,
+   "opm_pct": 2.6,
+   "other_income": 6235.0,
+   "interest": 6953.0,
+   "depreciation": 11859.0,
+   "pbt": 9698.0,
+   "tax_pct": 15.0,
+   "net_profit": 8242.0,
+   "eps_rs": 5.84,
+   "dividend_payout_pct": 50.0,
+   "cfo": 20985.0,
+   "cfi": -25286.0,
+   "cff": 3954.0,
+   "net_cash_flow": -347.0,
+   "free_cash_flow": -9461.0,
+   "cfo_to_op": 95.0,
+   "debtor_days": 7.0,
+   "inventory_days": 55.0,
+   "days_payable": 23.0,
+   "cash_conversion_cycle": 38.0,
+   "working_capital_days": -27.0,
+   "roce_pct": 6.0,
+   "equity_capital": 13772.0,
+   "reserves": 120986.0,
+   "borrowings": 141550.0,
+   "other_liabilities": 143828.0,
+   "total_liabilities": 420135.0,
+   "fixed_assets": 165485.0,
+   "cwip": 48991.0,
+   "investments": 57519.0,
+   "other_assets": 148140.0,
+   "total_assets": 420135.0
+  },
+  "FY2024-Mar": {
+   "sales": 774349.0,
+   "expenses": 704912.0,
+   "operating_profit": 69437.0,
+   "opm_pct": 9.0,
+   "other_income": 4781.0,
+   "interest": 7364.0,
+   "depreciation": 14510.0,
+   "pbt": 52344.0,
+   "tax_pct": 24.0,
+   "net_profit": 39619.0,
+   "eps_rs": 28.06,
+   "dividend_payout_pct": 42.0,
+   "cfo": 68097.0,
+   "cfi": -29702.0,
+   "cff": -38294.0,
+   "net_cash_flow": 101.0,
+   "free_cash_flow": 33498.0,
+   "cfo_to_op": 113.0,
+   "debtor_days": 6.0,
+   "inventory_days": 64.0,
+   "days_payable": 29.0,
+   "cash_conversion_cycle": 41.0,
+   "working_capital_days": -35.0,
+   "roce_pct": 20.0
+  },
+  "FY2025-Mar": {
+   "sales": 755950.0,
+   "expenses": 722809.0,
+   "operating_profit": 33141.0,
+   "opm_pct": 4.4,
+   "other_income": 6802.0,
+   "interest": 8776.0,
+   "depreciation": 15284.0,
+   "pbt": 15882.0,
+   "tax_pct": 18.0,
+   "net_profit": 12962.0,
+   "eps_rs": 9.18,
+   "dividend_payout_pct": 32.0,
+   "cfo": 33286.0,
+   "cfi": -29377.0,
+   "cff": -4110.0,
+   "net_cash_flow": -201.0,
+   "free_cash_flow": 440.0,
+   "cfo_to_op": 109.0,
+   "debtor_days": 9.0,
+   "inventory_days": 58.0,
+   "days_payable": 29.0,
+   "cash_conversion_cycle": 38.0,
+   "working_capital_days": -40.0,
+   "roce_pct": 7.0
+  },
+  "FY2026-Mar": {
+   "sales": 784158.0,
+   "expenses": 715386.0,
+   "operating_profit": 68772.0,
+   "opm_pct": 9.0,
+   "other_income": 4988.0,
+   "interest": 8011.0,
+   "depreciation": 16965.0,
+   "pbt": 48784.0,
+   "tax_pct": 25.0,
+   "net_profit": 36802.0,
+   "eps_rs": 26.06,
+   "dividend_payout_pct": 31.0,
+   "cfo": 71399.0,
+   "cfi": -17662.0,
+   "cff": -53719.0,
+   "net_cash_flow": 18.0,
+   "free_cash_flow": 46093.0,
+   "cfo_to_op": 118.0,
+   "debtor_days": 7.0,
+   "inventory_days": 61.0,
+   "days_payable": 29.0,
+   "cash_conversion_cycle": 39.0,
+   "working_capital_days": -31.0,
+   "roce_pct": 17.0
+  },
+  "TTM": {
+   "sales": 853623.0,
+   "expenses": 795553.0,
+   "operating_profit": 58070.0,
+   "opm_pct": 7.0,
+   "other_income": 4760.0,
+   "interest": 7606.0,
+   "depreciation": 17118.0,
+   "pbt": 38105.0,
+   "net_profit": 28452.0,
+   "eps_rs": 20.16
+  }
+ },
+ "quarterly": {
+  "FY2024-Q1-Jun": {
+   "sales": 197527.0,
+   "expenses": 175363.0,
+   "operating_profit": 22164.0,
+   "opm_pct": 11.0,
+   "other_income": 688.0,
+   "interest": 1626.0,
+   "depreciation": 3152.0,
+   "pbt": 18074.0,
+   "tax_pct": 24.0,
+   "net_profit": 13750.0,
+   "eps_rs": 9.74
+  },
+  "FY2024-Q2-Sep": {
+   "sales": 179740.0,
+   "expenses": 158427.0,
+   "operating_profit": 21313.0,
+   "opm_pct": 12.0,
+   "other_income": 982.0,
+   "interest": 1846.0,
+   "depreciation": 3280.0,
+   "pbt": 17170.0,
+   "tax_pct": 24.0,
+   "net_profit": 12967.0,
+   "eps_rs": 9.18
+  },
+  "FY2024-Q3-Dec": {
+   "sales": 199104.0,
+   "expenses": 183615.0,
+   "operating_profit": 15489.0,
+   "opm_pct": 8.0,
+   "other_income": 1453.0,
+   "interest": 1832.0,
+   "depreciation": 4341.0,
+   "pbt": 10768.0,
+   "tax_pct": 25.0,
+   "net_profit": 8063.0,
+   "eps_rs": 5.71
+  },
+  "FY2024-Q4-Mar": {
+   "sales": 197978.0,
+   "expenses": 187543.0,
+   "operating_profit": 10435.0,
+   "opm_pct": 5.0,
+   "other_income": 1657.0,
+   "interest": 2023.0,
+   "depreciation": 3736.0,
+   "pbt": 6332.0,
+   "tax_pct": 24.0,
+   "net_profit": 4838.0,
+   "eps_rs": 3.43,
+   "equity_capital": 13772.0,
+   "reserves": 162943.0,
+   "borrowings": 125867.0,
+   "other_liabilities": 154936.0,
+   "total_liabilities": 457518.0,
+   "fixed_assets": 180867.0,
+   "cwip": 59066.0,
+   "investments": 71088.0,
+   "other_assets": 146497.0,
+   "total_assets": 457518.0
+  },
+  "FY2025-Q1-Jun": {
+   "sales": 193236.0,
+   "expenses": 184601.0,
+   "operating_profit": 8635.0,
+   "opm_pct": 4.5,
+   "other_income": 534.0,
+   "interest": 1960.0,
+   "depreciation": 3756.0,
+   "pbt": 3453.0,
+   "tax_pct": 23.0,
+   "net_profit": 2643.0,
+   "eps_rs": 1.87
+  },
+  "FY2025-Q2-Sep": {
+   "sales": 173848.0,
+   "expenses": 170075.0,
+   "operating_profit": 3772.0,
+   "opm_pct": 2.2,
+   "other_income": 2532.0,
+   "interest": 2414.0,
+   "depreciation": 3718.0,
+   "pbt": 173.0,
+   "tax_pct": -4.0,
+   "net_profit": 180.0,
+   "eps_rs": 0.13
+  },
+  "FY2025-Q3-Dec": {
+   "sales": 193900.0,
+   "expenses": 186783.0,
+   "operating_profit": 7117.0,
+   "opm_pct": 3.7,
+   "other_income": 2561.0,
+   "interest": 2312.0,
+   "depreciation": 3896.0,
+   "pbt": 3470.0,
+   "tax_pct": 17.0,
+   "net_profit": 2874.0,
+   "eps_rs": 2.03
+  },
+  "FY2025-Q4-Mar": {
+   "sales": 194967.0,
+   "expenses": 181395.0,
+   "operating_profit": 13572.0,
+   "opm_pct": 7.0,
+   "other_income": 1174.0,
+   "interest": 2046.0,
+   "depreciation": 3914.0,
+   "pbt": 8787.0,
+   "tax_pct": 17.0,
+   "net_profit": 7265.0,
+   "eps_rs": 5.14,
+   "equity_capital": 13772.0,
+   "reserves": 164905.0,
+   "borrowings": 144368.0,
+   "other_liabilities": 157716.0,
+   "total_liabilities": 480761.0,
+   "fixed_assets": 185851.0,
+   "cwip": 76214.0,
+   "investments": 70917.0,
+   "other_assets": 147779.0,
+   "total_assets": 480761.0
+  },
+  "FY2026-Q1-Jun": {
+   "sales": 192971.0,
+   "expenses": 180363.0,
+   "operating_profit": 12607.0,
+   "opm_pct": 7.0,
+   "other_income": 613.0,
+   "interest": 1973.0,
+   "depreciation": 3843.0,
+   "pbt": 7405.0,
+   "tax_pct": 23.0,
+   "net_profit": 5689.0,
+   "eps_rs": 4.03
+  },
+  "FY2026-Q2-Sep": {
+   "sales": 178880.0,
+   "expenses": 164296.0,
+   "operating_profit": 14583.0,
+   "opm_pct": 8.0,
+   "other_income": 1523.0,
+   "interest": 2169.0,
+   "depreciation": 3871.0,
+   "pbt": 10066.0,
+   "tax_pct": 24.0,
+   "net_profit": 7610.0,
+   "eps_rs": 5.39
+  },
+  "FY2026-Q3-Dec": {
+   "sales": 204424.0,
+   "expenses": 183600.0,
+   "operating_profit": 20824.0,
+   "opm_pct": 10.0,
+   "other_income": 1222.0,
+   "interest": 1978.0,
+   "depreciation": 4077.0,
+   "pbt": 15992.0,
+   "tax_pct": 24.0,
+   "net_profit": 12126.0,
+   "eps_rs": 8.59
+  },
+  "FY2026-Q4-Mar": {
+   "sales": 207883.0,
+   "expenses": 187168.0,
+   "operating_profit": 20716.0,
+   "opm_pct": 10.0,
+   "other_income": 1630.0,
+   "interest": 1849.0,
+   "depreciation": 5174.0,
+   "pbt": 15322.0,
+   "tax_pct": 26.0,
+   "net_profit": 11378.0,
+   "eps_rs": 8.06,
+   "equity_capital": 13772.0,
+   "reserves": 190773.0,
+   "borrowings": 122603.0,
+   "other_liabilities": 164735.0,
+   "total_liabilities": 491882.0,
+   "fixed_assets": 191467.0,
+   "cwip": 85094.0,
+   "investments": 70871.0,
+   "other_assets": 144450.0,
+   "total_assets": 491882.0
+  },
+  "FY2027-Q1-Jun": {
+   "sales": 262435.0,
+   "expenses": 260489.0,
+   "operating_profit": 1947.0,
+   "opm_pct": 0.7,
+   "other_income": 385.0,
+   "interest": 1610.0,
+   "depreciation": 3996.0,
+   "pbt": -3274.0,
+   "tax_pct": -19.0,
+   "net_profit": -2661.0,
+   "eps_rs": -1.88
+  }
+ },
+ "shareholding": {
+  "Sep 2023": {
+   "promoters_pct": 57.34,
+   "fiis_pct": 5.36,
+   "diis_pct": 11.68,
+   "government_pct": 0.11,
+   "public_pct": 25.51,
+   "shareholder_count": 221722.0
+  },
+  "Dec 2023": {
+   "promoters_pct": 56.98,
+   "fiis_pct": 6.16,
+   "diis_pct": 10.33,
+   "government_pct": 0.11,
+   "public_pct": 26.43,
+   "shareholder_count": 344918.0
+  },
+  "Mar 2024": {
+   "promoters_pct": 52.18,
+   "fiis_pct": 7.04,
+   "diis_pct": 13.72,
+   "government_pct": 0.11,
+   "public_pct": 26.95,
+   "shareholder_count": 444546.0
+  },
+  "Jun 2024": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 7.19,
+   "diis_pct": 13.4,
+   "government_pct": 0.11,
+   "public_pct": 27.8,
+   "shareholder_count": 586535.0
+  },
+  "Sep 2024": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 5.81,
+   "diis_pct": 12.98,
+   "government_pct": 0.11,
+   "public_pct": 29.6,
+   "shareholder_count": 943030.0
+  },
+  "Dec 2024": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 8.36,
+   "diis_pct": 11.32,
+   "government_pct": 0.11,
+   "public_pct": 28.71,
+   "shareholder_count": 1335443.0
+  },
+  "Mar 2025": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 6.91,
+   "diis_pct": 11.92,
+   "government_pct": 19.6,
+   "public_pct": 10.06,
+   "shareholder_count": 1827303.0
+  },
+  "Jun 2025": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 8.49,
+   "diis_pct": 10.23,
+   "government_pct": 19.57,
+   "public_pct": 10.18,
+   "shareholder_count": 2428561.0
+  },
+  "Sep 2025": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 7.39,
+   "diis_pct": 9.97,
+   "government_pct": 19.57,
+   "public_pct": 11.57,
+   "shareholder_count": 3189614.0
+  },
+  "Dec 2025": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 9.84,
+   "diis_pct": 9.1,
+   "government_pct": 19.57,
+   "public_pct": 9.96,
+   "shareholder_count": 2789940.0
+  },
+  "Mar 2026": {
+   "promoters_pct": 51.5,
+   "fiis_pct": 9.08,
+   "diis_pct": 9.52,
+   "government_pct": 19.57,
+   "public_pct": 10.32,
+   "shareholder_count": 2859833.0
+  }
+ },
+ "cagr": {
+  "1 Year": {
+   "price_cagr_pct": -12.0
+  },
+  "10 Years": {
+   "sales_cagr_pct": 8.0,
+   "profit_cagr_pct": 13.0,
+   "price_cagr_pct": 3.0,
+   "roe_cagr_pct": 16.0
+  },
+  "3 Years": {
+   "sales_cagr_pct": -2.0,
+   "profit_cagr_pct": 64.0,
+   "price_cagr_pct": 13.0,
+   "roe_cagr_pct": 16.0
+  },
+  "5 Years": {
+   "sales_cagr_pct": 16.0,
+   "profit_cagr_pct": 11.0,
+   "price_cagr_pct": 9.0,
+   "roe_cagr_pct": 15.0
+  },
+  "Last Year": {
+   "roe_cagr_pct": 19.0
+  },
+  "TTM": {
+   "sales_cagr_pct": 13.0,
+   "profit_cagr_pct": 97.0
+  }
+ },
+ "analysis": {
+  "pros": [
+   "Stock is trading at 0.91 times its book value",
+   "Stock is providing a good dividend yield of 6.28%.",
+   "Company has been maintaining a healthy dividend payout of 34.8%"
+  ],
+  "cons": []
+ },
+ "documents": {
+  "announcements": [
+   {
+    "title": "Change In Senior Management Personnel.",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=82201c15-215b-4f9c-ace3-8ee8782ae080.pdf"
+   },
+   {
+    "title": "Clarification sought from Indian Oil Corporation Ltd",
+    "description": "",
+    "link": "/company/id/1448/"
+   },
+   {
+    "title": "Closure of Trading Window",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=99bc41b4-66f7-4076-9019-6d3337e90cfd.pdf"
+   },
+   {
+    "title": "Investment Approval For Kochi-Kanyakumari-Thoothukudi  Natural Gas Pipeline",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=badf5558-cdb0-41ec-b625-0bfec2806df1.pdf"
+   },
+   {
+    "title": "Announcement under Regulation 30 (LODR)-Appointment of Statutory Auditor/s",
+    "description": "",
+    "link": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=3d8ec3c7-11c3-450c-9cf6-053b9ea9ecd9.pdf"
+   }
+  ],
+  "annual_reports": [
+   {
+    "year": "Annual Report 2026",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/1f26d8d3-83d0-402f-87d1-8c9aad405031.pdf"
+   },
+   {
+    "year": "Annual Report 2025",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/3cffd48a-1c5c-4d50-a59a-bb7465967d3f.pdf"
+   },
+   {
+    "year": "Annual Report 2024",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/24a0940c-fa5a-4e36-a404-9dab3637ea0c.pdf"
+   },
+   {
+    "year": "Annual Report 2023",
+    "source": "",
+    "link": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/ae413f27-7b30-4cdb-8f1b-8d82e5914e54.pdf"
+   },
+   {
+    "year": "Annual Report 2022",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/74097530965.pdf"
+   },
+   {
+    "year": "Annual Report 2021",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/69218530965.pdf"
+   },
+   {
+    "year": "Annual Report 2020",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/65205530965.pdf"
+   },
+   {
+    "year": "Annual Report 2019",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650319.pdf"
+   },
+   {
+    "year": "Annual Report 2018",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650318.pdf"
+   },
+   {
+    "year": "Annual Report 2017",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650317.pdf"
+   },
+   {
+    "year": "Annual Report 2016",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650316.pdf"
+   },
+   {
+    "year": "Annual Report 2015",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650315.pdf"
+   },
+   {
+    "year": "Annual Report 2014",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650314.pdf"
+   },
+   {
+    "year": "Annual Report 2013",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650313.pdf"
+   },
+   {
+    "year": "Annual Report 2012",
+    "source": "",
+    "link": "https://www.bseindia.com/bseplus/AnnualReport/530965/5309650312.pdf"
+   }
+  ],
+  "credit_ratings": [
+   {
+    "title": "Rating update",
+    "date": "23 Sep",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndianOilCorporationLimited_September 23_ 2026_RR_405823.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "20 Aug",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndianOilCorporationLimited_August 20_ 2026_RR_403077.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "29 Jun",
+    "source": "fitch",
+    "link": "https://www.indiaratings.co.in/pressrelease/83962"
+   },
+   {
+    "title": "Rating update",
+    "date": "19 Jun",
+    "source": "icra",
+    "link": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=143695"
+   },
+   {
+    "title": "Rating update",
+    "date": "20 May",
+    "source": "crisil",
+    "link": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndianOilCorporationLimited_May 20_ 2026_RR_396300.html"
+   },
+   {
+    "title": "Rating update",
+    "date": "18 May",
+    "source": "icra",
+    "link": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=143061"
+   }
+  ],
+  "concalls": [
+   {
+    "month": "Aug 2026",
+    "transcript": "https://www.iocl.com/uploads/IOCLTranscriptQ126-27.pdf",
+    "ppt": "https://iocl.com/uploads/IOCL_Investor_Presentation_FY26-27Q1_Revised.pdf"
+   },
+   {
+    "month": "May 2026",
+    "transcript": "https://www.iocl.com/uploads/IOcltranscriptQ4FY26_AntiquMa192026.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=079d0455-3f8d-4ec4-8aa5-c73a4d0c691e.pdf",
+    "recording": "https://iocl.com/uploads/IOCQ4FY2526ConcallAudioRecording.mp3"
+   },
+   {
+    "month": "Feb 2026",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=f5cf4ba9-efdd-4484-8bb1-f2421846dcae.pdf"
+   },
+   {
+    "month": "Oct 2025",
+    "transcript": "https://www.iocl.com/uploads/Concall_Transcript_FY25_26_Q2.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=7c61b690-9c99-447b-8489-5b5e206e463a.pdf",
+    "recording": "https://youtu.be/C9yUyX_WJ7M"
+   },
+   {
+    "month": "Sep 2025",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=52b45f10-90de-42c7-82de-65e75a640f72.pdf"
+   },
+   {
+    "month": "Aug 2025",
+    "transcript": "https://www.iocl.com/uploads/ConcallTranscriptQ1FY25-26.pdf",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=82f9f751-8b20-4c11-a62a-365394c17371.pdf",
+    "recording": "https://www.iocl.com/uploads/Concall_Audio_Q1_FY25-26.mp3"
+   },
+   {
+    "month": "Jun 2025",
+    "ppt": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=e59774f0-ce7c-4f7c-804e-3ef56a8f42ea.pdf"
+   },
+   {
+    "month": "May 2025",
+    "transcript": "https://www.iocl.com/uploads/concalltranscriptQ42025.pdf"
+   },
+   {
+    "month": "Jan 2025",
+    "transcript": "https://iocl.com/uploads/concalltranscriptQ32025.pdf",
+    "recording": "https://www.iocl.com/uploads/ConcallAudio_Q324-25.mp3"
+   },
+   {
+    "month": "Nov 2023",
+    "ppt": "https://iocl.com/uploads/Investor_Presentation_2024.pdf"
+   },
+   {
+    "month": "Mar 2023",
+    "ppt": "https://iocl.com/uploads/Investor_Presentation_2023.pdf"
+   },
+   {
+    "month": "Mar 2022",
+    "ppt": "https://www.iocl.com/download/Investor_Presentation_2022.pdf"
+   },
+   {
+    "month": "Mar 2021",
+    "ppt": "https://www.iocl.com/download/Investor_Presentation_2021.pdf"
+   },
+   {
+    "month": "Aug 2018",
+    "transcript": "https://iocl.com/download/Concall-TranscriptQ1-FY19.pdf"
+   },
+   {
+    "month": "Nov 2016",
+    "transcript": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=D113B473_756D_42CE_99E8_2904EAC55C7E_170903.pdf"
+   }
+  ]
+ }
+}

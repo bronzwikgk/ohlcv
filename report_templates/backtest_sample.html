@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Backtest & Paper Trading Report</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.6; margin: 40px auto; max-width: 1200px; }
+        header, section, footer, article, details { margin-bottom: 30px; background: #161b22; padding: 25px; border-radius: 8px; border: 1px solid #30363d; }
+        h1, h2, h3, h4 { color: #58a6ff; margin-top: 0; border-bottom: 1px solid #30363d; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #30363d; }
+        th { background-color: #21262d; color: #8b949e; }
+        tr:hover { background-color: #1f2428; }
+        summary { cursor: pointer; font-weight: bold; color: #58a6ff; font-size: 1.2em; }
+        details[open] summary { border-bottom: 1px solid #30363d; padding-bottom: 10px; margin-bottom: 15px; }
+        b, strong { color: #fff; }
+        mark { background-color: #238636; color: white; padding: 2px 6px; border-radius: 4px; }
+        del { color: #f85149; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Strategy Performance Report</h1>
+        <p><strong>Strategy:</strong> Market Structure Breakout v2.1</p>
+        <p><strong>Mode:</strong> Out-of-Sample Backtest</p>
+        <p><strong>Universe:</strong> Nifty 500 (Multi-Stock)</p>
+        <p><strong>Period:</strong> Jan 01, 2014 — Dec 31, 2024 (10 Years)</p>
+    </header>
+
+    <section>
+        <h2>1. Global Portfolio Overview</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Value</th>
+                    <th>Benchmark (Buy & Hold)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Initial Capital</td>
+                    <td>₹ 1,000,000</td>
+                    <td>₹ 1,000,000</td>
+                </tr>
+                <tr>
+                    <td>Final Capital</td>
+                    <td><mark>₹ 4,850,000</mark></td>
+                    <td>₹ 3,100,000</td>
+                </tr>
+                <tr>
+                    <td>Absolute Return</td>
+                    <td><mark>+385.00%</mark></td>
+                    <td>+210.00%</td>
+                </tr>
+                <tr>
+                    <td>CAGR (Compound Annual Growth)</td>
+                    <td><strong>17.10%</strong></td>
+                    <td>11.97%</td>
+                </tr>
+                <tr>
+                    <td>Max Drawdown (System Risk)</td>
+                    <td><del>-18.45%</del></td>
+                    <td><del>-38.20%</del></td>
+                </tr>
+                <tr>
+                    <td>Sharpe Ratio</td>
+                    <td>1.45</td>
+                    <td>0.85</td>
+                </tr>
+                <tr>
+                    <td>Market Exposure (Time in Market)</td>
+                    <td>22.4%</td>
+                    <td>100.0%</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>2. Trade Statistics (Aggregate)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Value</th>
+                    <th>Metric</th>
+                    <th>Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Total Trades (10 Yrs)</td>
+                    <td>2,845</td>
+                    <td>Win Rate</td>
+                    <td><mark>62.5%</mark></td>
+                </tr>
+                <tr>
+                    <td>Average Trades per Year</td>
+                    <td>284.5</td>
+                    <td>Profit Factor (Gross Win / Gross Loss)</td>
+                    <td>1.85</td>
+                </tr>
+                <tr>
+                    <td>Average Win</td>
+                    <td>+3.20%</td>
+                    <td>Average Loss</td>
+                    <td><del>-1.85%</del></td>
+                </tr>
+                <tr>
+                    <td>Max Consecutive Wins</td>
+                    <td>12</td>
+                    <td>Max Consecutive Losses</td>
+                    <td>5</td>
+                </tr>
+                <tr>
+                    <td>Average Days Held (Winners)</td>
+                    <td>8.4 Days</td>
+                    <td>Average Days Held (Losers)</td>
+                    <td>3.1 Days</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <details>
+        <summary>3. Annual Returns Matrix</summary>
+        <article>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Jan</th>
+                        <th>Feb</th>
+                        <th>Mar</th>
+                        <th>Apr</th>
+                        <th>May</th>
+                        <th>Jun</th>
+                        <th>Jul</th>
+                        <th>Aug</th>
+                        <th>Sep</th>
+                        <th>Oct</th>
+                        <th>Nov</th>
+                        <th>Dec</th>
+                        <th>Year Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>2023</strong></td>
+                        <td>+1.2%</td>
+                        <td>-0.5%</td>
+                        <td>+3.4%</td>
+                        <td>+2.1%</td>
+                        <td>-1.1%</td>
+                        <td>+4.5%</td>
+                        <td>+1.8%</td>
+                        <td>-0.2%</td>
+                        <td>+1.1%</td>
+                        <td>-2.5%</td>
+                        <td>+5.4%</td>
+                        <td>+3.1%</td>
+                        <td><mark>+19.5%</mark></td>
+                    </tr>
+                    <tr>
+                        <td><strong>2022</strong></td>
+                        <td>-2.1%</td>
+                        <td>-1.5%</td>
+                        <td>+0.4%</td>
+                        <td>-3.1%</td>
+                        <td>+1.1%</td>
+                        <td>-0.5%</td>
+                        <td>+4.8%</td>
+                        <td>+2.2%</td>
+                        <td>-1.1%</td>
+                        <td>+3.5%</td>
+                        <td>+1.4%</td>
+                        <td>-0.1%</td>
+                        <td><strong>+4.8%</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </article>
+    </details>
+
+    <details>
+        <summary>4. Asset-Level Breakdown (Top 5 Performers)</summary>
+        <article>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Trades</th>
+                        <th>Win Rate</th>
+                        <th>Net Profit Contribution</th>
+                        <th>Max Drawdown</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>RELIANCE</strong></td>
+                        <td>42</td>
+                        <td>68%</td>
+                        <td><mark>+14.5%</mark></td>
+                        <td><del>-5.2%</del></td>
+                    </tr>
+                    <tr>
+                        <td><strong>HDFCBANK</strong></td>
+                        <td>38</td>
+                        <td>65%</td>
+                        <td><mark>+11.2%</mark></td>
+                        <td><del>-6.1%</del></td>
+                    </tr>
+                    <tr>
+                        <td><strong>INFY</strong></td>
+                        <td>35</td>
+                        <td>61%</td>
+                        <td><mark>+8.4%</mark></td>
+                        <td><del>-4.8%</del></td>
+                    </tr>
+                </tbody>
+            </table>
+        </article>
+    </details>
+
+    <details>
+        <summary>5. Recent Trade Log (Paper Trading)</summary>
+        <article>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ticket</th>
+                        <th>Symbol</th>
+                        <th>Entry Date</th>
+                        <th>Exit Date</th>
+                        <th>Direction</th>
+                        <th>Entry Price</th>
+                        <th>Exit Price</th>
+                        <th>Return</th>
+                        <th>Exit Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>#4092</td>
+                        <td>TCS</td>
+                        <td>2024-03-01</td>
+                        <td>2024-03-08</td>
+                        <td>LONG</td>
+                        <td>₹ 3950.00</td>
+                        <td>₹ 4108.00</td>
+                        <td><mark>+4.00%</mark></td>
+                        <td>Take Profit</td>
+                    </tr>
+                    <tr>
+                        <td>#4093</td>
+                        <td>ITC</td>
+                        <td>2024-03-05</td>
+                        <td>2024-03-07</td>
+                        <td>LONG</td>
+                        <td>₹ 410.00</td>
+                        <td>₹ 401.80</td>
+                        <td><del>-2.00%</del></td>
+                        <td>Stop Loss Hit</td>
+                    </tr>
+                </tbody>
+            </table>
+        </article>
+    </details>
+
+    <footer>
+        <p>Report generated dynamically by the Backtest Engine. | Execution Slippage: 0.20% | Commission: 0.15%</p>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Close-to-Close Optimized Report</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.6; margin: 40px auto; max-width: 1200px; }
+        header, section, footer, article, details { margin-bottom: 30px; background: #161b22; padding: 25px; border-radius: 8px; border: 1px solid #30363d; }
+        h1, h2, h3, h4 { color: #58a6ff; margin-top: 0; border-bottom: 1px solid #30363d; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #30363d; }
+        th { background-color: #21262d; color: #8b949e; }
+        tr:hover { background-color: #1f2428; }
+        summary { cursor: pointer; font-weight: bold; color: #58a6ff; font-size: 1.2em; }
+        details[open] summary { border-bottom: 1px solid #30363d; padding-bottom: 10px; margin-bottom: 15px; }
+        b, strong { color: #fff; }
+        mark { background-color: #238636; color: white; padding: 2px 6px; border-radius: 4px; }
+        del { color: #f85149; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Strategy Performance Report (Close-to-Close Engine)</h1>
+        <p><strong>Mode:</strong> Out-of-Sample Backtest (Since Jan 2024)</p>
+        <p><strong>Universe:</strong> Pharma, FPI 150, LargeMidcap 250</p>
+        <p><strong>Execution Rule:</strong> End-of-Day Close strictly. No Intraday Whipsaw Exits.</p>
+    </header>
+    <section>
+        <h2>Variant Performance Comparison</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Variant Name</th>
+                    <th>Total Trades</th>
+                    <th>Win Rate</th>
+                    <th>Avg Net Profit</th>
+                    <th>Avg Days Held</th>
+                </tr>
+            </thead>
+            <tbody>
+
+                <tr>
+                    <td><strong>tp_3_pct</strong></td>
+                    <td>3488</td>
+                    <td>53.38%</td>
+                    <td><mark>+0.08%</mark></td>
+                    <td>4.2</td>
+                </tr>
+                <tr>
+                    <td><strong>tp_5_pct</strong></td>
+                    <td>3488</td>
+                    <td>45.64%</td>
+                    <td><mark>+0.29%</mark></td>
+                    <td>5.8</td>
+                </tr>
+                <tr>
+                    <td><strong>tp_8_pct</strong></td>
+                    <td>3488</td>
+                    <td>37.33%</td>
+                    <td><mark>+0.39%</mark></td>
+                    <td>8.1</td>
+                </tr>
+                <tr>
+                    <td><strong>rsi_5_exit</strong></td>
+                    <td>3488</td>
+                    <td>44.84%</td>
+                    <td><mark>+0.31%</mark></td>
+                    <td>4.7</td>
+                </tr>
+                <tr>
+                    <td><strong>rsi_8_exit</strong></td>
+                    <td>3488</td>
+                    <td>43.78%</td>
+                    <td><mark>+0.42%</mark></td>
+                    <td>6.2</td>
+                </tr>
+                <tr>
+                    <td><strong>rsi_14_exit</strong></td>
+                    <td>3488</td>
+                    <td>36.15%</td>
+                    <td><mark>+0.72%</mark></td>
+                    <td>10.7</td>
+                </tr>
+                <tr>
+                    <td><strong>structure_exit</strong></td>
+                    <td>3488</td>
+                    <td>31.14%</td>
+                    <td><mark>+0.74%</mark></td>
+                    <td>11.2</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+</body>
+</html>
