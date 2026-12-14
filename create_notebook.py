@@ -1,253 +1,323 @@
 import nbformat as nbf
-import json
+import os
 
 nb = nbf.v4.new_notebook()
 
-markdown_1 = """# Momentum Burst Strategy Backtest
-This notebook implements the 3-8 day Momentum Burst Strategy using Linear Regression (LR) and RSI.
-
-## The Strategy
-1. **Macro Trend**: LR(34) slope > 0 (Green Background)
-2. **Primer**: RSI(5) hooking up from oversold.
-3. **Trigger**: LR(8) Acceleration crossing > 0
-4. **Confirmation**: LR(8) ROC crossing > 0
-
-## The Exit
-- **Velocity Exit**: Exit when LR(8) Acceleration drops < 0.
-"""
-
-code_1 = """import pandas as pd
+code1 = '''
+import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.stats import linregress
+import os
 
-# Disable warnings
-import warnings
-warnings.filterwarnings('ignore')
+data_dir = 'E:/data/ohlcv/NSE'
+basket = ['DIXON', 'KPITTECH', 'POLYCAB'] # example basket
 
-print("Libraries loaded successfully.")
-"""
+BLOCK_SIZE = 63 # 3 months non-overlapping blocks
+NUM_BLOCKS = 10  # Number of recent blocks to plot per symbol
 
-code_2 = """def calc_rsi(series, period=5):
-    delta = series.diff()
-    gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
-    loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
+def get_pivots(close_series, pivot_len=1):
+    ph = np.full(len(close_series), np.nan)
+    pl = np.full(len(close_series), np.nan)
     
-    rs = gain / loss
-    rsi = 100 - (100 / (1 + rs))
-    return rsi
+    for i in range(pivot_len, len(close_series) - pivot_len):
+        if all(close_series.iloc[i] >= close_series.iloc[i-pivot_len:i]) and all(close_series.iloc[i] > close_series.iloc[i+1:i+pivot_len+1]):
+            ph[i] = close_series.iloc[i]
+            
+        if all(close_series.iloc[i] <= close_series.iloc[i-pivot_len:i]) and all(close_series.iloc[i] < close_series.iloc[i+1:i+pivot_len+1]):
+            pl[i] = close_series.iloc[i]
+            
+    return ph, pl
 
-def calc_linreg(series, period):
-    \"\"\"Calculates Linear Regression value, slope, and intercept\"\"\"
-    lr_values = pd.Series(index=series.index, dtype=float)
-    lr_slopes = pd.Series(index=series.index, dtype=float)
+def calculate_oscillator(close, ph, pl):
+    last_dir = 0
+    last_px = np.nan
+    last_idx = -1
     
-    x = np.arange(period)
+    leg_start_px = np.full(len(close), np.nan)
+    leg_end_px = np.full(len(close), np.nan)
     
-    for i in range(period - 1, len(series)):
-        y = series.iloc[i - period + 1 : i + 1].values
-        slope, intercept, _, _, _ = linregress(x, y)
-        lr_slopes.iloc[i] = slope
-        lr_values.iloc[i] = slope * (period - 1) + intercept
+    current_leg_start_px = np.nan
+    current_leg_end_px = np.nan
+    
+    pos_osc = np.zeros(len(close))
+    
+    # Store clean zigzag sequence
+    zz_points = [] # list of dicts: {'idx': i, 'px': px, 'dir': 1 or -1}
+    
+    for i in range(len(close)):
+        is_ph = not np.isnan(ph[i])
+        is_pl = not np.isnan(pl[i])
         
-    return lr_values, lr_slopes
-
-def calc_roc(series, period=5):
-    # ROC is calculated over step 5 as seen in the charts
-    return series.pct_change(periods=period) * 100
-"""
-
-code_3 = """def generate_signals(df):
-    # 1. Base indicators
-    df['rsi_5'] = calc_rsi(df['close'], 5)
-    
-    # 2. Linear Regression (8 and 34)
-    df['lr_8_fit'], df['lr_8_slope'] = calc_linreg(df['close'], 8)
-    df['lr_34_fit'], df['lr_34_slope'] = calc_linreg(df['close'], 34)
-    
-    # 3. ROC of fit (Step 5 as seen in chart)
-    df['lr_8_roc'] = calc_roc(df['lr_8_fit'], 5)
-    df['lr_34_roc'] = calc_roc(df['lr_34_fit'], 5)
-    
-    # 4. Acceleration (Derivative of ROC)
-    df['lr_8_accel'] = df['lr_8_roc'].diff()
-    
-    # Generate Entry Signals
-    # Rule 1: Macro Trend Up
-    macro_trend = df['lr_34_slope'] > 0
-    
-    # Rule 2: RSI(5) Hook up from below 50
-    rsi_primer = (df['rsi_5'].rolling(3).min() < 50) & (df['rsi_5'] > df['rsi_5'].shift(1))
-    
-    # Rule 3: RSI 5-Day Breakout (Current RSI > Highest RSI of the previous 5 days)
-    prev_5d_rsi_high = df['rsi_5'].shift(1).rolling(5).max()
-    rsi_breakout = df['rsi_5'] > prev_5d_rsi_high
-    
-    # Rule 4: LR 8 Accel crossing above 0
-    accel_cross_up = (df['lr_8_accel'] > 0) & (df['lr_8_accel'].shift(1) <= 0)
-    
-    short_trend = df['lr_8_roc'] > 0
-    
-    df['entry_signal'] = macro_trend & accel_cross_up & short_trend & rsi_primer & rsi_breakout
-    
-    # Generate Exit Signals
-    # Velocity Exit: LR 8 Accel drops below 0
-    accel_cross_down = (df['lr_8_accel'] < 0) & (df['lr_8_accel'].shift(1) >= 0)
-    
-    # Exhaustion Exit: RSI > 85 and hooking down
-    rsi_exhaustion = (df['rsi_5'].shift(1) > 85) & (df['rsi_5'] < df['rsi_5'].shift(1))
-    
-    df['exit_signal'] = accel_cross_down | rsi_exhaustion
-    
-    return df
-"""
-
-code_4 = """def backtest(df):
-    in_trade = False
-    entry_price = 0
-    entry_date = None
-    trades = []
-    
-    for i in range(len(df)):
-        row = df.iloc[i]
-        date = df.index[i]
+        # High Pivot
+        if is_ph:
+            accepted = False
+            is_rep = False
+            if last_dir == 0 or 1 != last_dir:
+                accepted = True
+            elif ph[i] > last_px:
+                is_rep = True
+                accepted = True
+                
+            if accepted:
+                if not np.isnan(last_px) and last_dir == -1:
+                    current_leg_start_px = last_px
+                    current_leg_end_px = ph[i]
+                if is_rep:
+                    # Remove the previous high
+                    if zz_points and zz_points[-1]['dir'] == 1:
+                        zz_points.pop()
+                    last_px = ph[i]
+                    last_idx = i
+                else:
+                    last_px = ph[i]
+                    last_dir = 1
+                    last_idx = i
+                zz_points.append({'idx': last_idx, 'px': last_px, 'dir': 1})
+                    
+        # Low Pivot
+        if is_pl:
+            accepted = False
+            is_rep = False
+            if last_dir == 0 or -1 != last_dir:
+                accepted = True
+            elif pl[i] < last_px:
+                is_rep = True
+                accepted = True
+                
+            if accepted:
+                if not np.isnan(last_px) and last_dir == 1:
+                    current_leg_start_px = last_px
+                    current_leg_end_px = pl[i]
+                if is_rep:
+                    # Remove the previous low
+                    if zz_points and zz_points[-1]['dir'] == -1:
+                        zz_points.pop()
+                    last_px = pl[i]
+                    last_idx = i
+                else:
+                    last_px = pl[i]
+                    last_dir = -1
+                    last_idx = i
+                zz_points.append({'idx': last_idx, 'px': last_px, 'dir': -1})
+                    
+        leg_start_px[i] = current_leg_start_px
+        leg_end_px[i] = current_leg_end_px
         
-        if not in_trade and row['entry_signal']:
-            in_trade = True
-            # Enter on next open (simulated here as current close for simplicity)
-            entry_price = row['close']
-            entry_date = date
+        # Position-In-Leg Oscillator
+        if not np.isnan(current_leg_start_px) and not np.isnan(current_leg_end_px):
+            leg_mid = (current_leg_start_px + current_leg_end_px) / 2.0
             
-        elif in_trade and row['exit_signal']:
-            in_trade = False
-            exit_price = row['close']
-            
-            pnl = (exit_price - entry_price) / entry_price * 100
-            hold_days = (date - entry_date).days if hasattr(date, 'days') else i - df.index.get_loc(entry_date)
-            
-            trades.append({
-                'Entry Date': entry_date,
-                'Exit Date': date,
-                'Entry Price': entry_price,
-                'Exit Price': exit_price,
-                'Hold Days': hold_days,
-                'PnL %': pnl
-            })
-            
-    return pd.DataFrame(trades)
-"""
+            if leg_mid != 0:
+                # REVERTED TO PINE SCRIPT MATH: Divide by leg_mid, NOT leg_size
+                pos_raw = ((close.iloc[i] - leg_mid) / leg_mid) * 100.0
+                pos_osc[i] = max(-100.0, min(100.0, pos_raw))
+            else:
+                pos_osc[i] = 0.0
+                
+    return pos_osc, zz_points
+    
+def calculate_roc(close, period=3):
+    return close.pct_change(periods=period) * 100.0
 
-code_5 = """def plot_trades(df, symbol, trades_df):
-    # Only plot if there are actual trades
-    if len(trades_df) == 0:
+def calculate_atr_pct(high, low, close, period=14):
+    tr1 = high - low
+    tr2 = (high - close.shift(1)).abs()
+    tr3 = (low - close.shift(1)).abs()
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    atr = tr.rolling(window=period).mean()
+    return (atr / close) * 100.0
+'''
+
+code2 = '''
+def process_symbol(symbol):
+    file_path = os.path.join(data_dir, f"{symbol}.csv")
+    if not os.path.exists(file_path): 
+        print(f"Skipping {symbol}, file not found.")
         return
+    
+    df = pd.read_csv(file_path)
+    df.rename(columns=lambda x: x.strip().lower(), inplace=True)
+    date_col = 'time' if 'time' in df.columns else 'date'
+    df['date'] = pd.to_datetime(df[date_col])
+    
+    # Pre-calculate ALL indicators on the entire continuous dataset to prevent cold starts!
+    df['roc_3'] = calculate_roc(df['close'], period=3)
+    df['atr_pct_14'] = calculate_atr_pct(df['high'], df['low'], df['close'], period=14)
+    
+    ph, pl = get_pivots(df['close'], pivot_len=1)
+    pos_osc, all_zz_points = calculate_oscillator(df['close'], ph, pl)
+    
+    blocks_plotted = 0
+    for i in range(len(df) - BLOCK_SIZE, -1, -BLOCK_SIZE): 
+        block = df.iloc[i : i + BLOCK_SIZE].copy()
+        if len(block) < 50: continue 
         
-    fig, (ax1, ax2, ax3, ax4) = plt.subplots(4, 1, figsize=(16, 15), gridspec_kw={'height_ratios': [3, 1, 1, 1]})
+        # We don't reset index here because we need the absolute indices to match all_zz_points
+        block_start_idx = block.index[0]
+        block_end_idx = block.index[-1]
+        
+        # Find the last point before the block
+        past_points = [pt for pt in all_zz_points if pt['idx'] < block_start_idx]
+        block_zz_points = [past_points[-1]] if past_points else []
+        
+        # Add points inside the block
+        block_zz_points.extend([pt for pt in all_zz_points if block_start_idx <= pt['idx'] <= block_end_idx])
+        
+        # Find the first point after the block
+        future_points = [pt for pt in all_zz_points if pt['idx'] > block_end_idx]
+        if future_points:
+            block_zz_points.append(future_points[0])
+        
+        # Slice the pos_osc
+        block_pos_osc = pos_osc[block_start_idx : block_end_idx + 1]
+        
+        full_dates = df['date'].values
+        plot_block(block, block_zz_points, block_pos_osc, symbol, full_dates)
+        
+        blocks_plotted += 1
+        if blocks_plotted >= NUM_BLOCKS:
+            break 
+
+    # After plotting all blocks, plot the overall Volatility Signature for the entire history!
+    plot_volatility_signature(all_zz_points, symbol)
+
+def plot_block(block, zz_points, pos_osc, symbol, full_dates):
+    fig, (ax1, ax2, ax3, ax4) = plt.subplots(4, 1, figsize=(14, 14), gridspec_kw={'height_ratios': [3, 1, 1, 1]}, sharex=True)
     
-    # Add conditions text above the plot
-    cond_text = "ENTRY: LR(34) Slope > 0 AND RSI(5) hooks <50 AND RSI(5) Breaks 5-Day High AND Accel > 0\\n"
-    cond_text += "EXIT: LR(8) Accel drops < 0 OR RSI(5) drops from > 85 OR -2.5% Stop Loss"
-    fig.suptitle(cond_text, fontsize=14, fontweight='bold', y=0.95)
+    dates = block['date'].values
     
-    # Panel 1: Price and Trends
-    ax1.plot(df.index, df['close'], label='Close', color='black', linewidth=1.5)
-    ax1.plot(df.index, df['lr_8_fit'], label='LR(8) Fast', color='blue', alpha=0.7)
-    ax1.plot(df.index, df['lr_34_fit'], label='LR(34) Slow', color='orange', alpha=0.7)
+    # ==========================
+    # 1. Price Plot + ZigZag
+    # ==========================
+    ax1.plot(dates, block['close'], color='black', alpha=0.5, label='Close Price')
     
-    # Highlight actual executed trades
-    for idx, trade in trades_df.iterrows():
-        entry_d = pd.to_datetime(trade['Entry Date'])
-        exit_d = pd.to_datetime(trade['Exit Date'])
-        ax1.scatter(entry_d, df.loc[entry_d, 'close'], marker='^', color='green', s=200, label='Entry' if idx==0 else "", zorder=5)
-        ax1.scatter(exit_d, df.loc[exit_d, 'close'], marker='v', color='red', s=200, label='Exit' if idx==0 else "", zorder=5)
+    zz_dates = []
+    zz_pxs = []
     
-    ax1.set_title(f'{symbol} - Momentum Burst Trades')
-    ax1.set_ylabel('Price')
-    ax1.legend(loc='upper left')
+    peak_id = 1
+    valley_id = 1
+    
+    for pt in zz_points:
+        idx = pt['idx']
+        px = pt['px']
+        direction = pt['dir']
+        
+        # Use absolute date from the full dataset so boundary points work
+        pt_date = full_dates[idx]
+        
+        zz_dates.append(pt_date)
+        zz_pxs.append(px)
+        
+        # Only annotate points that are actually visible in the block to avoid cluttering edges
+        is_visible = dates[0] <= pt_date <= dates[-1]
+        
+        if direction == 1:
+            if is_visible:
+                ax1.scatter(pt_date, px, color='red', marker='v', s=100, zorder=5)
+                ax1.annotate(f"H{peak_id}", (pt_date, px), xytext=(0, 10), textcoords='offset points', ha='center', color='red', weight='bold')
+                peak_id += 1
+        else:
+            if is_visible:
+                ax1.scatter(pt_date, px, color='green', marker='^', s=100, zorder=5)
+                ax1.annotate(f"L{valley_id}", (pt_date, px), xytext=(0, -15), textcoords='offset points', ha='center', color='green', weight='bold')
+                valley_id += 1
+            
+    if len(zz_dates) > 1:
+        ax1.plot(zz_dates, zz_pxs, color='blue', linestyle='--', alpha=0.8, linewidth=2, label='ZigZag Leg')
+        
+    ax1.set_title(f"{symbol} - Price & ZigZag (3 Month Block)")
+    
+    # Force X-axis to only show the block's date range, hiding the extra leg segments outside
+    ax1.set_xlim(dates[0], dates[-1])
+    
+    handles, labels = ax1.get_legend_handles_labels()
+    by_label = dict(zip(labels, handles))
+    ax1.legend(by_label.values(), by_label.keys(), loc='upper left')
     ax1.grid(True, alpha=0.3)
     
-    # Panel 2: Acceleration
-    ax2.plot(df.index, df['lr_8_accel'], label='LR(8) Acceleration', color='blue')
-    ax2.axhline(0, color='black', linewidth=1)
-    ax2.set_ylabel('Acceleration')
-    ax2.legend(loc='upper left')
+    # ==========================
+    # 2. Pivot Oscillator Plot
+    # ==========================
+    ax2.plot(dates, pos_osc, color='blue', linewidth=2, label='Position in Leg %')
+    ax2.axhline(0, color='gray', linestyle=':', linewidth=1.5)
+    
+    # Force symmetric Y-axis so 0 is exactly in the middle
+    y_min, y_max = ax2.get_ylim()
+    y_abs_max = max(abs(y_min), abs(y_max))
+    # Add a tiny buffer so it doesn't touch the edges exactly
+    y_abs_max = y_abs_max * 1.1 if y_abs_max > 0 else 1.0
+    ax2.set_ylim(-y_abs_max, y_abs_max)
+    
+    ax2.set_ylabel("Pivot Osc %")
     ax2.grid(True, alpha=0.3)
     
-    # Panel 3: ROC
-    ax3.plot(df.index, df['lr_8_roc'], label='LR(8) ROC', color='green')
-    ax3.plot(df.index, df['lr_34_roc'], label='LR(34) ROC', color='red', alpha=0.7)
-    ax3.axhline(0, color='black', linewidth=1)
-    ax3.set_ylabel('ROC')
+    # ==========================
+    # 3. ROC Plot
+    # ==========================
+    ax3.plot(dates, block['roc_3'], color='purple', linewidth=2, label='3-Day ROC %')
+    ax3.axhline(0, color='gray', linestyle=':', linewidth=1.5)
+    ax3.set_ylabel("ROC %")
     ax3.legend(loc='upper left')
     ax3.grid(True, alpha=0.3)
     
-    # Panel 4: RSI
-    ax4.plot(df.index, df['rsi_5'], label='RSI(5)', color='purple')
-    ax4.axhline(50, color='green', linestyle='--', alpha=0.5)
-    ax4.axhline(85, color='red', linestyle='--', alpha=0.5)
-    ax4.set_ylabel('RSI')
+    # ==========================
+    # 4. ATR% Plot
+    # ==========================
+    ax4.plot(dates, block['atr_pct_14'], color='darkorange', linewidth=2, label='14-Day ATR %')
+    ax4.set_ylabel("ATR %")
     ax4.legend(loc='upper left')
     ax4.grid(True, alpha=0.3)
     
     plt.tight_layout()
     plt.show()
-"""
 
-code_6 = """import os
-
-stocks_to_test = ['AAVAS', 'CROMPTON', 'BATAINDIA', 'AJANTPHARM', 'LALPATHLAB']
-data_dir = r"D:\\0dot1_Aug_2016_master\\data\\mstock_mtf_daily_data"
-
-all_results = []
-
-for stock in stocks_to_test:
-    file_path = os.path.join(data_dir, f"{stock}.csv")
+def plot_volatility_signature(zz_points, symbol):
+    if len(zz_points) < 2: return
     
-    if os.path.exists(file_path):
-        df = pd.read_csv(file_path)
-        df.columns = [c.strip() for c in df.columns]
-        
-        if 'Adj Close' in df.columns: df['close'] = df['Adj Close']
-        if 'Date' not in df.columns and 'date' in df.columns: df['Date'] = df['date']
-        
-        df['Date'] = pd.to_datetime(df['Date'])
-        df.set_index('Date', inplace=True)
-        df['close'] = pd.to_numeric(df['close'], errors='coerce')
-        df.dropna(subset=['close'], inplace=True)
-        
-        # Filter for 2018-2019 to give enough lookback padding for 2019 trades
-        df = df[(df.index >= '2018-01-01') & (df.index <= '2019-12-31')]
+    import seaborn as sns
     
-        df = generate_signals(df)
-        results = backtest(df)
+    durations = []
+    amplitudes = []
+    
+    for i in range(len(zz_points) - 1):
+        pt1 = zz_points[i]
+        pt2 = zz_points[i+1]
         
-        if len(results) > 0:
-            results_df = pd.DataFrame(results)
-            results_df['Symbol'] = stock
-            all_results.append(results_df)
-            print(f"\\nTrades for {stock}: {len(results_df)}")
-            display(results_df)
-            plot_trades(df, stock, results_df)
-    else:
-        print(f"Data file not found at: {file_path}")
+        dur = pt2['idx'] - pt1['idx']
+        amp = abs(pt2['px'] - pt1['px']) / pt1['px'] * 100.0
+        
+        durations.append(dur)
+        amplitudes.append(amp)
+        
+    df_sig = pd.DataFrame({'Duration (Days)': durations, 'Amplitude (%)': amplitudes})
+    
+    # 1. Volatility Signature Blob (2D KDE + Scatter)
+    g = sns.jointplot(data=df_sig, x='Duration (Days)', y='Amplitude (%)', kind='kde', fill=True, cmap='mako', height=8)
+    g.plot_joint(sns.scatterplot, s=30, color='orange', alpha=0.6)
+    g.fig.suptitle(f"{symbol} - Volatility Signature Blob (All History)", y=1.02, fontsize=16, weight='bold')
+    plt.show()
+    
+    # 2. 1D Normal Distributions (Histograms with KDE)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 5))
+    sns.histplot(df_sig['Duration (Days)'], kde=True, ax=ax1, color='blue', bins=max(10, len(df_sig)//10))
+    ax1.set_title("Normal Distribution of Leg Length (Duration)")
+    
+    sns.histplot(df_sig['Amplitude (%)'], kde=True, ax=ax2, color='red', bins=max(10, len(df_sig)//10))
+    ax2.set_title("Normal Distribution of Leg Amplitude (%)")
+    
+    plt.tight_layout()
+    plt.show()
 
-if all_results:
-    final_df = pd.concat(all_results)
-    print(f"\\n--- FINAL SUMMARY 2019 ---")
-    print(f"Total Trades: {len(final_df)}")
-    print(f"Win Rate: {len(final_df[final_df['PnL %'] > 0]) / len(final_df) * 100:.2f}%")
-"""
+for sym in basket:
+    process_symbol(sym)
+'''
 
-nb.cells = [
-    nbf.v4.new_markdown_cell(markdown_1),
-    nbf.v4.new_code_cell(code_1),
-    nbf.v4.new_code_cell(code_2),
-    nbf.v4.new_code_cell(code_3),
-    nbf.v4.new_code_cell(code_4),
-    nbf.v4.new_code_cell(code_5),
-    nbf.v4.new_code_cell(code_6)
+nb['cells'] = [
+    nbf.v4.new_markdown_cell("# Block-Based Multi-Profile Analysis\\n\\nThis notebook analyzes 3-month strictly non-overlapping blocks. It enforces strict High/Low pivot alternation so ZigZag logic is clean."),
+    nbf.v4.new_code_cell(code1),
+    nbf.v4.new_markdown_cell("### Generating The Profile Stack"),
+    nbf.v4.new_code_cell(code2)
 ]
 
-with open('e:/github/ohlcv/momentum_burst_strategy.ipynb', 'w') as f:
+with open('E:/github/ohlcv/notebooks/profile_prototype.ipynb', 'w', encoding='utf-8') as f:
     nbf.write(nb, f)
-print("Notebook created successfully.")

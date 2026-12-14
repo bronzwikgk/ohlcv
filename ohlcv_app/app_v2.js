@@ -1,5 +1,7 @@
 import { fetchRawData, fetchWorkspaces, saveWorkspace, loadWorkspace, deleteWorkspace } from './api.js';
+import './uiComponents.js';
 import { TICKERS } from './data_list/tickers.js';
+import { stateManager } from './stateManager.js';
 import { DERIVATIVES_CONFIG, SMOOTHING_OPTIONS } from './data_list/derivatives.js';
 import { computeDerivatives, computeReturnsProfile } from './math.js';
 
@@ -168,20 +170,24 @@ function loadState() {
         return state;
     }
     
-    const pId1 = 'profile_direction_' + Math.floor(Math.random() * 1000000);
-    const pId2 = 'profile_amplitude_' + Math.floor(Math.random() * 1000000);
-    const pId3 = 'profile_rhythm_' + Math.floor(Math.random() * 1000000);
-    const pId4 = 'profile_regularity_' + Math.floor(Math.random() * 1000000);
+    const rocId      = 'roc_'           + Math.floor(Math.random() * 1000000);
+    const rocAccelId = 'roc_acceleration_' + Math.floor(Math.random() * 1000000);
+    const rocStdId   = 'roc_std_pct_'   + Math.floor(Math.random() * 1000000);
     return {
         timeframes: { 'TCS': 'daily' },
-        stocks: ['TCS'], // Default selected
+        stocks: ['TCS'],
         panels: [
-            { instanceId: pId1, derivId: 'profile_direction' },
-            { instanceId: pId2, derivId: 'profile_amplitude' },
-            { instanceId: pId3, derivId: 'profile_rhythm' },
-            { instanceId: pId4, derivId: 'profile_regularity' }
+            { instanceId: rocId,      derivId: 'roc' },
+            { instanceId: rocAccelId, derivId: 'roc_acceleration' },
+            { instanceId: rocStdId,   derivId: 'roc_std_pct' }
         ],
-        lookbacks: { 'TCS': { [pId1]: [20], [pId2]: [20], [pId3]: [20], [pId4]: [20] } },
+        lookbacks: {
+            'TCS': {
+                [rocId]:      [20],
+                [rocAccelId]: [20],
+                [rocStdId]:   [20]
+            }
+        },
         plots: { 'TCS': 'line' },
         overlays: { 'TCS': { 'price': [] } },
         markers: {}
@@ -206,6 +212,32 @@ function applyStateToUI(state) {
         cb.checked = state.stocks.includes(cb.value);
     });
 }
+window.applyStateToUI = applyStateToUI;
+
+// Global UI helpers added for legacy calls
+function switchAppMode(mode) {
+    document.querySelectorAll('.mode-toggle button').forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector(`.mode-toggle button[data-mode="${mode}"]`);
+    if (btn) btn.classList.add('active');
+    const chartContainer = document.getElementById('main-chart-container');
+    if (chartContainer) chartContainer.style.display = mode === 'charting' ? 'grid' : 'none';
+    const screener = document.getElementById('screener-container');
+    if (screener) screener.style.display = mode === 'screener' ? 'block' : 'none';
+    const profiles = document.getElementById('profiles-container');
+    if (profiles) profiles.style.display = mode === 'profiles' ? 'block' : 'none';
+    const backtests = document.getElementById('backtests-container');
+    if (backtests) backtests.style.display = mode === 'backtests' ? 'block' : 'none';
+}
+window.switchAppMode = switchAppMode;
+
+function togglePanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const li = panel.closest('li');
+    if (li) li.classList.toggle('minimized');
+}
+window.togglePanel = togglePanel;
+window.applyStateToUI = applyStateToUI;
 
 function gatherStateFromUI() {
     const currentState = loadState();
@@ -232,11 +264,18 @@ async function renderCharts(state) {
     if (isRendering) return; // Simple lock
     const renderId = ++currentRenderId;
     isRendering = true;
+    
+    let savedLogicalRange = null;
+    if (window.appCharts && window.appCharts.length > 0 && window.appCharts[0].chart) {
+        try {
+            savedLogicalRange = window.appCharts[0].chart.timeScale().getVisibleLogicalRange();
+        } catch(e) {}
+    }
+    
     try {
     const containerId = window.CURRENT_APP_MODE === 'profiles' ? 'profiles-container' : 'main-chart-container';
     const mainContainer = document.getElementById(containerId);
     if (!mainContainer) return; // Prevent errors if container is missing
-    mainContainer.innerHTML = '';
     
     if (globalChartObserver) {
         globalChartObserver.disconnect();
@@ -313,330 +352,93 @@ async function renderCharts(state) {
         `;
     }
     
+
     state.stocks.forEach(stockSymbol => {
         let stockName = TICKERS.find(t => t.symbol === stockSymbol)?.name || stockSymbol;
-        if (window.VIRTUAL_BLOCKS && window.VIRTUAL_BLOCKS[stockSymbol]) {
+        if (stateManager.virtualBlocks && stateManager.virtualBlocks[stockSymbol]) {
             stockName = stockSymbol.replace('_BLK_', ' Block ');
         }
         
         const tf = (state.timeframes && state.timeframes[stockSymbol]) || 'weekly';
         
         html += `
-        <ul class="stock-card">
-            <details ${window.CURRENT_APP_MODE === 'profiles' ? '' : 'open'}>
-                <summary class="stock-header">
-                    <span class="stock-title">${stockName}</span>
-                    <button class="btn-icon danger" title="Close Stock" onclick="window.removeStock(this, '${stockSymbol}')">✕</button>
-                </summary>
-                
-                <li class="chart-panel price-panel">
-                    <header class="panel-header">
-                        <div class="title-and-legend">
-                            <span class="panel-title">Price Action</span>
-                            <span class="chart-legend" id="legend-${stockSymbol}-price"></span>
-                        </div>
-                        <div class="panel-controls" style="position: relative;">
-                            <button class="btn-icon" title="Colors" onclick="window.toggleColorMenu(this, '${stockSymbol}', 'price')">🎨</button>
-                            <button class="btn-icon" title="Settings" onclick="this.closest('.chart-panel').querySelector('.panel-inspector-layer').classList.toggle('hidden')">⚙️</button>
-                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
-                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
-                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
-                        </div>
+        <div class="stock-card-layout" style="display: flex; gap: 16px; align-items: flex-start; height: 100%;">
+            <ul class="stock-card" style="flex: 1; min-width: 0;">
+                <details ${window.CURRENT_APP_MODE === 'profiles' ? '' : 'open'}>
+                    <summary class="stock-header">
+                        <span class="stock-title">${stockName}</span>
+                        <button class="btn-icon danger" title="Close Stock" onclick="window.removeStock(this, '${stockSymbol}')">✕</button>
+                    </summary>
                     
-                    </header>
-                    <div class="panel-inspector-layer hidden" style="background:var(--bg-surface); padding:8px 12px; border-bottom:1px solid var(--border-color); display:flex; flex-wrap:wrap; gap:12px;">
-                            
-                            <div class="inspector-group">
-                                <label class="inspector-label">Timeframe:</label>
-                                <select class="inspector-input timeframe-input" data-stock="${stockSymbol}">
-                                    <option value="daily" ${tf === 'daily' ? 'selected' : ''}>Daily</option>
-                                    <option value="weekly" ${tf === 'weekly' ? 'selected' : ''}>Weekly</option>
-                                    <option value="monthly" ${tf === 'monthly' ? 'selected' : ''}>Monthly</option>
-                                </select>
-                            </div>
-                            
-                            <div class="inspector-group">
-                                <label class="inspector-label">Plot:</label>
-                                <select id="select-plot-${stockSymbol}" class="inspector-input plot-input" data-stock="${stockSymbol}">
-                                    <option value="candle" ${(!state.plots || state.plots[stockSymbol] !== 'line') ? 'selected' : ''}>Candlestick</option>
-                                    <option value="line" ${(state.plots && state.plots[stockSymbol] === 'line') ? 'selected' : ''}>Line Chart</option>
-                                </select>
-                            </div>
-                            
-                            <div class="inspector-group">
-                                <details class="overlay-dropdown" style="position: relative;">
-                                    <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Overlays ▼</summary>
-                                    <div class="dropdown-menu" style="padding: 12px; width: 220px; z-index: 200;">
-                                        ${['sma', 'wma', 'linreg'].map(type => {
-                                            const colors = { sma: '#fbc02d', wma: '#ff5252', linreg: '#448aff' };
-                                            const names = { sma: 'SMA', wma: 'WMA', linreg: 'LinReg' };
-                                            const existing = (state.overlays && state.overlays[stockSymbol] && state.overlays[stockSymbol]['price']) 
-                                                ? state.overlays[stockSymbol]['price'].find(o => o.type === type) 
-                                                : null;
-                                            
-                                            const isChecked = existing ? 'checked' : '';
-                                            const val = existing ? existing.period : '';
-                                            const isDisabled = existing ? '' : 'disabled';
-                                            const opacity = existing ? '1' : '0.5';
-                                            
-                                            return `
-                                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                                                <label style="display:flex; align-items:center;"><input type="checkbox" class="overlay-checkbox" value="${type}" onchange="window.toggleOverlayInput(this)" ${isChecked}> <span style="margin-left:4px;">${names[type]}</span></label>
-                                                <div style="display:flex; align-items:center; opacity:${opacity}; transition: opacity 0.2s;" class="overlay-period-container">
-                                                    <input type="color" class="overlay-color-picker" value="${existing && existing.color ? existing.color : colors[type]}" style="width:20px; height:20px; padding:0; border:none; margin-right:4px;" oninput="window.updateOverlayFromDropdown(this)" onchange="window.updateOverlayFromDropdown(this)" ${isDisabled}>
-                                                    <input type="text" class="inspector-input overlay-period-input" data-stock="${stockSymbol}" data-panel="price" data-type="${type}" value="${val}" placeholder="20, 50" style="width: 80px;" onchange="window.updateOverlayFromDropdown(this)" ${isDisabled}>
-                                                </div>
-                                            </div>`;
-                                        }).join('')}
-                                    </div>
-                                </details>
-                            </div>
-                            
-                            <div class="inspector-group">
-                                <details class="overlay-dropdown" style="position: relative; margin-left: 8px;">
-                                    <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Markers ▼</summary>
-                                    <div class="dropdown-menu" style="padding: 12px; width: 280px; z-index: 200;">
-                                        <div style="font-size:10px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">ADD MARKER TO PRICE CHART</div>
-                                        <div style="margin-bottom: 8px;">
-                                            <select class="inspector-input" style="width: 100%;" onchange="window.applyMarkerTemplate(this, '${stockSymbol}', 'price')">
-                                                <option value="">-- Quick Templates --</option>
-                                                <option value='{"op":">","val":0,"shape":"arrowDown","overrideDerivId":"pivot_zigzag", "overrideLookback": "1:1:0"}'>ZigZag Structure (1:1)</option>
-                                            </select>
-                                        </div>
-                                        <div style="display: flex; gap: 4px; margin-bottom: 8px;">
-                                            <select class="inspector-input marker-operator" id="marker-op-${stockSymbol}-price" style="width: 45px;"><option value=">">&gt;</option><option value="<">&lt;</option></select>
-                                            <input type="text" class="inspector-input marker-threshold" id="marker-val-${stockSymbol}-price" placeholder="Price" style="width: 60px;">
-                                            <select class="inspector-input marker-shape" id="marker-shape-${stockSymbol}-price" style="width: 80px;">
-                                                <option value="arrowUp">Up Arrow</option>
-                                                <option value="arrowDown">Down Arrow</option>
-                                            </select>
-                                            <button onclick="window.addMarkerRule('${stockSymbol}', 'price')" class="btn" style="padding: 2px 8px;">Add</button>
-                                            <button onclick="window.clearMarkers('${stockSymbol}', 'price')" class="btn danger" style="padding: 2px 8px; margin-left: 4px;">Clear</button>
-                                        </div>
-                                        <div style="font-size:10px; margin-top:12px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">CUSTOM PIVOT MARKER</div>
-                                        <div style="display: flex; gap: 4px; margin-bottom: 8px;">
-                                            <select class="inspector-input" id="pivot-type-${stockSymbol}" style="width: 80px;">
-                                                <option value="pivot_zigzag">ZigZag</option>
-                                            </select>
-                                            <input type="text" class="inspector-input" id="pivot-lb-${stockSymbol}" placeholder="1:1:0" style="width: 65px;" value="1:1:0">
-                                            <button onclick="window.addPivotMarker('${stockSymbol}')" class="btn" style="padding: 2px 8px;">Add Pivot</button>
-                                        </div>
-                                        <div id="markers-list-${stockSymbol}-price" style="font-size:11px;"></div>
-                                    </div>
-                                </details>
-                            </div>
-                            
-                            </div>
-                    <section id="chart-${stockSymbol}-price" class="chart-canvas price-chart"></section>
-                </li>`;
+                    <ohlcv-price-panel id="price-panel-${stockSymbol}"></ohlcv-price-panel>
+`;
 
         if (state.panels) {
             state.panels.forEach(panel => {
                 const d = DERIVATIVES_CONFIG.find(c => c.id === panel.derivId);
                 if (!d) return;
                 const instanceId = panel.instanceId;
-            if (d.id === 'returns_profile') {
+                
                 html += `
-                <li class="chart-panel deriv-panel">
-                    <header class="panel-header">
-                        <div class="title-and-legend">
-                            <span class="panel-title">Returns Profile</span>
-                        </div>
-                        <div class="panel-controls">
-                            <button class="btn-icon" title="Toggle Documentation" onclick="window.toggleDocs(this, '${stockSymbol}', '${instanceId}')">ℹ️</button>
-                            <button class="btn-icon" title="Settings" onclick="this.closest('.chart-panel').querySelector('.panel-inspector-layer').classList.toggle('hidden')">⚙️</button>
-                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
-                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
-                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
-                        </div>
-                    
-                    </header>
-                    <div class="panel-inspector-layer hidden" style="background:var(--bg-surface); padding:8px 12px; border-bottom:1px solid var(--border-color); display:flex; flex-wrap:wrap; gap:12px;">
-                            <div class="inspector-group">
-                                <label class="inspector-label">Periods (Days):</label>
-                                <input type="text" id="returns-period-${stockSymbol}" class="inspector-input lookback" value="21" onchange="window.updateReturnsProfile('${stockSymbol}')" style="width: 60px;">
-                            </div>
-                        </div>
-                    <section id="chart-${stockSymbol}-${instanceId}" class="chart-canvas" style="padding: 20px; background: var(--bg-surface); height: auto; min-height: 240px; position: relative;">
-                        <div id="returns-content-${stockSymbol}">Loading profile...</div>
-                    </section>
-                    <section id="docs-${stockSymbol}-${instanceId}" class="docs-canvas" style="display:none; padding: 20px; background: var(--bg-surface); height: 100%; overflow-y: auto;">
-                        <h3 style="margin-top: 0;">${d.name}</h3>
-                        <p><strong>What is it?</strong><br>${d.what_is_it}</p>
-                        <p><strong>Calculation:</strong><br>${d.calculation}</p>
-                        <p><strong>Interpretation:</strong><br>${d.interpretation}</p>
-                        <p><strong>Usage:</strong><br>${d.usage}</p>
-                    </section>
-                </li>`;
-                return;
-            }
-
-            html += `
-                <li class="chart-panel deriv-panel">
+                <li class="chart-panel deriv-panel" id="panel-${stockSymbol}-${instanceId}">
                     <header class="panel-header">
                         <div class="title-and-legend">
                             <span class="panel-title">${d.name}</span>
                             <span class="chart-legend" id="legend-${stockSymbol}-${instanceId}"></span>
                         </div>
                         <div class="panel-controls" style="position: relative;">
-                            <button class="btn-icon" title="Colors" onclick="window.toggleColorMenu(this, '${stockSymbol}', '${instanceId}')">🎨</button>
                             <button class="btn-icon" title="Toggle Documentation" onclick="window.toggleDocs(this, '${stockSymbol}', '${instanceId}')">ℹ️</button>
-                            <button class="btn-icon" title="Settings" onclick="this.closest('.chart-panel').querySelector('.panel-inspector-layer').classList.toggle('hidden')">⚙️</button>
-                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
-                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
-                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">✕</button>
+                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')"><i data-lucide="minus" style="width:14px;height:14px;pointer-events:none;"></i></button>
+                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')"><i data-lucide="maximize" style="width:14px;height:14px;pointer-events:none;"></i></button>
+                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)"><i data-lucide="x" style="width:14px;height:14px;pointer-events:none;"></i></button>
                         </div>
-                    
                     </header>
-                    <div class="panel-inspector-layer hidden" style="background:var(--bg-surface); padding:8px 12px; border-bottom:1px solid var(--border-color); display:flex; flex-wrap:wrap; gap:12px;">
-                            ${(() => {
-                                let valStr = (state.lookbacks[stockSymbol] && state.lookbacks[stockSymbol][instanceId]) ? state.lookbacks[stockSymbol][instanceId].join(', ') : (d.config.lookback_options ? d.config.lookback_options.join(', ') : d.config.default_lookback);
-                                
-                                if (d.id.startsWith('pivots')) {
-                                    let back = valStr;
-                                    let ahead = valStr;
-                                    let thresh = '0';
-                                    if (typeof valStr === 'string' && valStr.includes(':')) {
-                                        const parts = valStr.split(':');
-                                        back = parts[0] || '5';
-                                        ahead = parts[1] || back;
-                                        thresh = parts[2] || '0';
-                                    }
-                                    return `
-                                    <div class="inspector-group" style="display:flex; align-items:center;">
-                                        <label class="inspector-label" style="margin-right:4px;">L-Back:</label>
-                                        <input type="text" class="inspector-input lookback pivot-input-back" data-deriv="${instanceId}" data-stock="${stockSymbol}" value="${back}" style="width: 35px;" onchange="window.updatePivotLookback(this)">
-                                        <label class="inspector-label" style="margin-left:8px; margin-right:4px;">L-Ahead:</label>
-                                        <input type="text" class="inspector-input lookback pivot-input-ahead" data-deriv="${instanceId}" data-stock="${stockSymbol}" value="${ahead}" style="width: 35px;" onchange="window.updatePivotLookback(this)">
-                                        <label class="inspector-label" style="margin-left:8px; margin-right:4px;">Thresh%:</label>
-                                        <input type="text" class="inspector-input lookback pivot-input-thresh" data-deriv="${instanceId}" data-stock="${stockSymbol}" value="${thresh}" style="width: 35px;" onchange="window.updatePivotLookback(this)">
-                                    </div>`;
-                                } else {
-                                    let htmlStr = '';
-                                    if (d.config.allow_custom_source) {
-                                        const currentSource = (state.sources && state.sources[stockSymbol] && state.sources[stockSymbol][instanceId]) ? state.sources[stockSymbol][instanceId].type : 'close';
-                                        const currentSourceParam = (state.sources && state.sources[stockSymbol] && state.sources[stockSymbol][instanceId]) ? state.sources[stockSymbol][instanceId].param : '20';
-                                        htmlStr += `
-                                        <div class="inspector-group" style="margin-right: 12px; display: flex; align-items: center;">
-                                            <label class="inspector-label">Src:</label>
-                                            <select class="inspector-input source-select" data-deriv="${instanceId}" data-stock="${stockSymbol}" onchange="window.updateSource(this)">
-                                                <option value="close" ${currentSource==='close'?'selected':''}>Close</option>
-                                                <option value="high" ${currentSource==='high'?'selected':''}>High</option>
-                                                <option value="low" ${currentSource==='low'?'selected':''}>Low</option>
-                                                <option value="open" ${currentSource==='open'?'selected':''}>Open</option>
-                                                <option value="linreg" ${currentSource==='linreg'?'selected':''}>LinReg</option>
-                                            </select>
-                                            <input type="text" class="inspector-input source-param" data-deriv="${instanceId}" data-stock="${stockSymbol}" value="${currentSourceParam}" style="width: 35px; margin-left: 4px; display: ${currentSource==='linreg' ? 'inline-block' : 'none'};" onchange="window.updateSource(this)">
-                                        </div>`;
-                                    }
-                                    
-                                    htmlStr += `
-                                    <div class="inspector-group">
-                                        <label class="inspector-label">Lookback:</label>
-                                        <input type="text" class="inspector-input lookback lookback-input" data-deriv="${instanceId}" data-stock="${stockSymbol}" value="${valStr}" placeholder="e.g. 20, 60">
-                                    </div>`;
-                                    return htmlStr;
-                                }
-                            })()}
-                            
-                            <div class="inspector-group" style="margin-right: 12px; display: flex; align-items: center;">
-                                ${(() => {
-                                    const currentNorm = (state.normalizations && state.normalizations[stockSymbol] && state.normalizations[stockSymbol][instanceId]) ? state.normalizations[stockSymbol][instanceId].type : 'none';
-                                    const currentNormPeriod = (state.normalizations && state.normalizations[stockSymbol] && state.normalizations[stockSymbol][instanceId]) ? state.normalizations[stockSymbol][instanceId].period : '100';
-                                    return `
-                                        <label class="inspector-label">Norm:</label>
-                                        <select class="inspector-input norm-select" data-deriv="${instanceId}" data-stock="${stockSymbol}" onchange="window.updateNormalization(this)">
-                                            <option value="none" ${currentNorm==='none'?'selected':''}>None</option>
-                                            <option value="zscore" ${currentNorm==='zscore'?'selected':''}>Z-Score</option>
-                                            <option value="minmax" ${currentNorm==='minmax'?'selected':''}>Min-Max</option>
-                                            <option value="percentile" ${currentNorm==='percentile'?'selected':''}>Percentile Rank</option>
-                                        </select>
-                                        <input type="text" class="inspector-input norm-period" data-deriv="${instanceId}" data-stock="${stockSymbol}" value="${currentNormPeriod}" style="width: 35px; margin-left: 4px; display: ${currentNorm!=='none' ? 'inline-block' : 'none'};" onchange="window.updateNormalization(this)" placeholder="LBack">
-                                    `;
-                                })()}
-                            </div>
-                            
-                            <div class="inspector-group">
-                                <details class="overlay-dropdown" style="position: relative;">
-                                    <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Overlays ▼</summary>
-                                    <div class="dropdown-menu" style="padding: 12px; width: 220px; z-index: 200;">
-                                        ${['sma', 'wma', 'linreg'].map(type => {
-                                            const colors = { sma: '#fbc02d', wma: '#ff5252', linreg: '#448aff' };
-                                            const names = { sma: 'SMA', wma: 'WMA', linreg: 'LinReg' };
-                                            const existing = (state.overlays && state.overlays[stockSymbol] && state.overlays[stockSymbol][instanceId]) 
-                                                ? state.overlays[stockSymbol][instanceId].find(o => o.type === type) 
-                                                : null;
-                                            
-                                            const isChecked = existing ? 'checked' : '';
-                                            const val = existing ? existing.period : '';
-                                            const isDisabled = existing ? '' : 'disabled';
-                                            const opacity = existing ? '1' : '0.5';
-                                            
-                                            return `
-                                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                                                <label style="display:flex; align-items:center;"><input type="checkbox" class="overlay-checkbox" value="${type}" onchange="window.toggleOverlayInput(this)" ${isChecked}> <span style="margin-left:4px;">${names[type]}</span></label>
-                                                <div style="display:flex; align-items:center; opacity:${opacity}; transition: opacity 0.2s;" class="overlay-period-container">
-                                                    <input type="color" class="overlay-color-picker" value="${existing && existing.color ? existing.color : colors[type]}" style="width:20px; height:20px; padding:0; border:none; margin-right:4px;" oninput="window.updateOverlayFromDropdown(this)" onchange="window.updateOverlayFromDropdown(this)" ${isDisabled}>
-                                                    <input type="text" class="inspector-input overlay-period-input" data-stock="${stockSymbol}" data-panel="${instanceId}" data-type="${type}" value="${val}" placeholder="20, 50" style="width: 80px;" onchange="window.updateOverlayFromDropdown(this)" ${isDisabled}>
-                                                </div>
-                                            </div>`;
-                                        }).join('')}
-                                    </div>
-                                </details>
-                            </div>
-                            
-                            <div class="inspector-group">
-                                <details class="overlay-dropdown" style="position: relative; margin-left: 8px;">
-                                    <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Markers ▼</summary>
-                                    <div class="dropdown-menu" style="padding: 12px; width: 280px; z-index: 200;">
-                                        <div style="font-size:10px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">ADD MARKER TO PRICE CHART</div>
-                                        <div style="margin-bottom: 8px;">
-                                            <select class="inspector-input" style="width: 100%;" onchange="window.applyMarkerTemplate(this, '${stockSymbol}', '${instanceId}')">
-                                                <option value="">-- Quick Templates --</option>
-                                                <option value='{"op":">","val":0,"shape":"arrowDown","overrideDerivId":"pivot_zigzag", "overrideLookback": "1:1:0"}'>ZigZag Structure (1:1)</option>
-                                            </select>
-                                        </div>
-                                        <div style="display: flex; gap: 4px; margin-bottom: 8px;">
-                                            <select class="inspector-input marker-operator" id="marker-op-${stockSymbol}-${instanceId}" style="width: 45px;"><option value=">">&gt;</option><option value="<">&lt;</option></select>
-                                            <input type="text" class="inspector-input marker-threshold" id="marker-val-${stockSymbol}-${instanceId}" placeholder="Value" style="width: 60px;">
-                                            <select class="inspector-input marker-shape" id="marker-shape-${stockSymbol}-${instanceId}" style="width: 80px;">
-                                                <option value="arrowUp">Up Arrow</option>
-                                                <option value="arrowDown">Down Arrow</option>
-                                            </select>
-                                            <button onclick="window.addMarkerRule('${stockSymbol}', '${instanceId}')" class="btn" style="padding: 2px 8px;">Add</button>
-                                            <button onclick="window.clearMarkers('${stockSymbol}', '${instanceId}')" class="btn danger" style="padding: 2px 8px; margin-left: 4px;">Clear</button>
-                                        </div>
-                                        <div style="font-size:10px; margin-top:12px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">CUSTOM PIVOT MARKER</div>
-                                        <div style="display: flex; gap: 4px; margin-bottom: 8px;">
-                                            <select class="inspector-input" id="pivot-type-${stockSymbol}-${instanceId}" style="width: 80px;">
-                                                <option value="pivot_zigzag">ZigZag</option>
-                                            </select>
-                                            <input type="text" class="inspector-input" id="pivot-lb-${stockSymbol}-${instanceId}" placeholder="1:1:0" style="width: 65px;" value="1:1:0">
-                                            <button onclick="window.addPivotMarker('${stockSymbol}', '${instanceId}')" class="btn" style="padding: 2px 8px;">Add Pivot</button>
-                                        </div>
-                                        <div id="markers-list-${stockSymbol}-${instanceId}" style="font-size:11px;"></div>
-                                    </div>
-                                </details>
-                            </div>
-                            </div>
                     <section id="chart-${stockSymbol}-${instanceId}" class="chart-canvas deriv-chart"></section>
                     <section id="docs-${stockSymbol}-${instanceId}" class="docs-canvas" style="display:none; padding: 20px; background: var(--bg-surface); height: 100%; overflow-y: auto;">
                         <h3 style="margin-top: 0;">${d.name}</h3>
                         <p><strong>What is it?</strong><br>${d.what_is_it}</p>
-                        <p><strong>Calculation:</strong><br>${d.calculation}</p>
-                        <p><strong>Interpretation:</strong><br>${d.interpretation}</p>
-                        <p><strong>Usage:</strong><br>${d.usage}</p>
                     </section>
                 </li>`;
             });
         }
 
         html += `
-            </details>
-        </ul>`;
+                </details>
+            </ul>
+            
+            <aside class="global-inspector inspector" style="width: 320px; flex-shrink: 0; background: var(--bg-surface); border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; max-height: 800px; overflow-y: auto; overflow-x: hidden;">
+                <header class="inspector__header" style="position:sticky; top:0; z-index:10; background:var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 12px 16px;">
+                    <h2 style="margin:0; font-size:13px;">${stockSymbol} Properties</h2>
+                </header>
+                <div class="inspector__body" style="padding: 0;">
+                    ${window.buildUnifiedInspector(stockSymbol, state)}
+                </div>
+            </aside>
+        </div>
+        `;
     });
+    // Pre-fetch all data before touching the DOM to prevent UI flashing
+    const preloadedData = {}; window.APP_PRELOADED_DATA = preloadedData;
+    for (const stockSymbol of state.stocks) {
+        const stockLookbacks = state.lookbacks[stockSymbol] || {};
+        const tf = (state.timeframes && state.timeframes[stockSymbol]) || 'weekly';
+        preloadedData[stockSymbol] = await fetchRealData(stockSymbol, tf, stockLookbacks, state);
+    }
 
     mainContainer.innerHTML = html;
+
+    // Initialize Web Components
+    document.querySelectorAll('ohlcv-price-panel').forEach(panel => {
+        const symbol = panel.id.replace('price-panel-', '');
+        const tf = state.timeframes[symbol] || 'daily';
+        panel.render(symbol, tf, state);
+    });
+    
+    // Initialize Lucide Icons for the newly injected HTML (Derivative panels)
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons({ root: mainContainer });
+    }
+
 
     // Load Returns Profile Data for all stocks
     state.stocks.forEach(stockSymbol => {
@@ -656,7 +458,9 @@ async function renderCharts(state) {
         });
     });
 
-    const commonChartConfig = {
+    
+
+const commonChartConfig = {
         layout: { background: { color: '#ffffff' }, textColor: '#111111' },
         grid: { vertLines: { color: '#e5e5e5' }, horzLines: { color: '#e5e5e5' } },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
@@ -671,7 +475,7 @@ async function renderCharts(state) {
     for (const stockSymbol of state.stocks) {
         const stockLookbacks = state.lookbacks[stockSymbol] || {};
         const tf = (state.timeframes && state.timeframes[stockSymbol]) || 'weekly';
-        const dataset = await fetchRealData(stockSymbol, tf, stockLookbacks, state);
+        const dataset = preloadedData[stockSymbol];
         window.APP_DATA[stockSymbol] = dataset.data;
         
         if (dataset.data.length === 0) {
@@ -769,314 +573,56 @@ async function renderCharts(state) {
             });
         }
 
-        // Apply Markers
-        const markersByPanel = {};
-        if (state.markers && state.markers[stockSymbol]) {
-            
-            state.markers[stockSymbol].forEach(rule => {
-                let dData = [];
-                const targetPanel = rule.originPanelId || 'price';
-                
-                // Get the base data to evaluate against
-                if (targetPanel === 'price') {
-                    dData = dataset.data; // Use raw OHLC dataset
-                } else {
-                    const derivDataSets = dataset.derivData[targetPanel];
-                    if (!derivDataSets || derivDataSets.length === 0) return;
-                    let targetDataset = derivDataSets[0]; // Use primary lookback
-                    if (rule.overrideLookback && !rule.derivId.startsWith('pivot')) {
-                        targetDataset = derivDataSets.find(ds => ds.lookback === rule.overrideLookback) || targetDataset;
-                    }
-                    dData = targetDataset.data;
-                }
-                
-                // If rule is a pivot, compute it dynamically over dData
-                if (rule.derivId.startsWith('pivot')) {
-                    let lookback = 5;
-                    let lookahead = 5;
-                    let threshold = 0;
-                    if (rule.overrideLookback) {
-                        const parts = String(rule.overrideLookback).split(':');
-                        lookback = parseInt(parts[0]) || 5;
-                        lookahead = parseInt(parts[1]) || lookback;
-                        threshold = parseFloat(parts[2]) || 0;
-                    }
-                    
-                    let rawPivots = [];
-                    for (let i = lookback; i < dData.length - lookahead; i++) {
-                        let hVal = targetPanel === 'price' ? dData[i].high : dData[i].value;
-                        let lVal = targetPanel === 'price' ? dData[i].low : dData[i].value;
-                        if (rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') {
-                            hVal = targetPanel === 'price' ? dData[i].close : dData[i].value;
-                            lVal = hVal;
-                        }
-                        
-                        if (hVal === null || hVal === undefined || lVal === null || lVal === undefined) continue;
-                        
-                        let isHigh = true;
-                        let isLow = true;
-                        
-                        const threshValH = Math.abs(hVal * (threshold / 100));
-                        const threshValL = Math.abs(lVal * (threshold / 100));
-                        
-                        // Check Highs
-                        if (rule.derivId.includes('high') || rule.derivId === 'pivot_zigzag' || rule.derivId.includes('close')) {
-                            for (let j = 1; j <= Math.max(lookback, lookahead); j++) {
-                                if (j <= lookback) {
-                                    let compH = targetPanel === 'price' ? ((rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') ? dData[i-j].close : dData[i-j].high) : dData[i-j].value;
-                                    if (compH !== null && compH !== undefined && hVal <= compH + threshValH) isHigh = false;
-                                }
-                                if (j <= lookahead) {
-                                    let compH = targetPanel === 'price' ? ((rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') ? dData[i+j].close : dData[i+j].high) : dData[i+j].value;
-                                    if (compH !== null && compH !== undefined && hVal <= compH + threshValH) isHigh = false;
-                                }
-                            }
-                        } else { isHigh = false; }
-                        
-                        // Check Lows
-                        if (rule.derivId.includes('low') || rule.derivId === 'pivot_zigzag' || rule.derivId.includes('close')) {
-                            for (let j = 1; j <= Math.max(lookback, lookahead); j++) {
-                                if (j <= lookback) {
-                                    let compL = targetPanel === 'price' ? ((rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') ? dData[i-j].close : dData[i-j].low) : dData[i-j].value;
-                                    if (compL !== null && compL !== undefined && lVal >= compL - threshValL) isLow = false;
-                                }
-                                if (j <= lookahead) {
-                                    let compL = targetPanel === 'price' ? ((rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') ? dData[i+j].close : dData[i+j].low) : dData[i+j].value;
-                                    if (compL !== null && compL !== undefined && lVal >= compL - threshValL) isLow = false;
-                                }
-                            }
-                        } else { isLow = false; }
-                        
-                        if (isHigh) rawPivots.push({ time: dData[i].time, val: hVal, type: 'H' });
-                        if (isLow) rawPivots.push({ time: dData[i].time, val: lVal, type: 'L' });
-                    }
-                    
-                    let finalPivots = rawPivots;
-                    
-                    // Filter for ZigZag paired market structure
-                    if (rule.derivId === 'pivot_zigzag' && rawPivots.length > 0) {
-                        finalPivots = [];
-                        let currentExtreme = rawPivots[0];
-                        
-                        for (let k = 1; k < rawPivots.length; k++) {
-                            let curr = rawPivots[k];
-                            
-                            // Prevent same-candle H and L collision
-                            if (curr.time === currentExtreme.time) {
-                                // If same candle has both, prefer the one that continues the alternating structure, 
-                                // or just skip the conflicting one if we can't determine.
-                                continue; 
-                            }
-                            
-                            if (curr.type === currentExtreme.type) {
-                                // If we see consecutive Highs (or Lows) without a flip in between:
-                                // We MUST keep only the most extreme one.
-                                if (curr.type === 'H' && curr.val >= currentExtreme.val) {
-                                    currentExtreme = curr;
-                                } else if (curr.type === 'L' && curr.val <= currentExtreme.val) {
-                                    currentExtreme = curr;
-                                }
-                                // If the current is LESS extreme, we simply ignore it and keep looking for a flip.
-                            } else {
-                                // Type flipped! The previous extreme is confirmed as a structural pivot.
-                                finalPivots.push(currentExtreme);
-                                currentExtreme = curr;
-                            }
-                        }
-                        finalPivots.push(currentExtreme);
-                    }
-                    
-                    finalPivots.forEach(p => {
-                        if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
-                        markersByPanel[targetPanel].push({
-                            time: p.time,
-                            position: p.type === 'H' ? 'aboveBar' : 'belowBar',
-                            color: p.type === 'H' ? '#ff1744' : '#00e676',
-                            shape: p.type === 'H' ? 'arrowDown' : 'arrowUp',
-                            text: p.type,
-                            val: p.val,
-                            drawLine: rule.drawLine
-                        });
-                    });
-                } else {
-                    // Standard threshold evaluation
-                    dData.forEach((point) => {
-                        let evalVal = targetPanel === 'price' ? point.close : point.value;
-                        if (evalVal === null || evalVal === undefined) return;
-                        
-                        let triggered = false;
-                        if (rule.operator === '>' && evalVal > rule.threshold) triggered = true;
-                        if (rule.operator === '<' && evalVal < rule.threshold) triggered = true;
-                        
-                        if (triggered) {
-                            if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
-                            markersByPanel[targetPanel].push({
-                                time: point.time,
-                                position: rule.shape === 'arrowUp' ? 'belowBar' : 'aboveBar',
-                                color: rule.shape === 'arrowUp' ? '#00e676' : '#ff1744',
-                                shape: rule.shape,
-                                text: rule.shape === 'arrowUp' ? '▲' : '▼'
-                            });
-                        }
-                    });
-                }
+        // Apply Markers logic has been centralized to window.refreshMarkers()\n        // Restore zoom state
+    if (!window.appChartsDict) window.appChartsDict = {};
+    window.appChartsDict[stockSymbol] = stockCharts;
+    window.appCharts = stockCharts;
+    window.refreshMarkers(stockSymbol); // Apply markers after appCharts is ready
+    if (savedLogicalRange && stockCharts.length > 0 && stockCharts[0].chart) {
+        // Defer zoom restoration until chart layout is complete
+        setTimeout(() => {
+            stockCharts.forEach(c => {
+                try { c.chart.timeScale().setVisibleLogicalRange(savedLogicalRange); } catch(e) {}
             });
-        }
-            
-        // Add custom backtest trades if they exist for this stock
-            if (window.STRATEGY_TRADES && window.STRATEGY_TRADES[stockSymbol]) {
-                const trades = window.STRATEGY_TRADES[stockSymbol];
-                const activePanels = stockCharts.map(c => c.panelId);
-                
-                activePanels.forEach(pId => {
-                    if (!markersByPanel[pId]) markersByPanel[pId] = [];
-                    trades.forEach(t => {
-                        // Entry Marker
-                        markersByPanel[pId].push({
-                            time: t.entry_time, position: 'belowBar', color: '#00e676', shape: 'arrowUp', text: 'BUY'
-                        });
-                        // Exit Marker
-                        markersByPanel[pId].push({
-                            time: t.exit_time, position: 'aboveBar', color: t.profit > 0 ? '#ff1744' : '#ff9100', shape: 'arrowDown', text: `SELL ${(t.profit * 100).toFixed(1)}%`
-                        });
-                    });
-                });
-            }
-            
-            // Attach markers to the correct charts
-            let debugMsg = `STRATEGY_TRADES Loaded? ${!!window.STRATEGY_TRADES}\n`;
-            if (window.STRATEGY_TRADES) debugMsg += `Has ${stockSymbol}? ${!!window.STRATEGY_TRADES[stockSymbol]}\n`;
-            
-            Object.keys(markersByPanel).forEach(panelId => {
-                let targetSeries = null;
-                if (panelId === 'price') {
-                    targetSeries = currentPriceSeries;
-                } else {
-                    const chartObj = stockCharts.find(c => c.panelId === panelId);
-                    if (chartObj && chartObj.seriesGroup && chartObj.seriesGroup.length > 0) {
-                        targetSeries = chartObj.seriesGroup[0].series;
-                    }
-                }
-                
-                if (targetSeries) {
-                    const markers = markersByPanel[panelId];
-                    markers.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
-                    
-                    const uniqueMarkers = {};
-                    markers.forEach(m => { uniqueMarkers[m.time] = m; });
-                    const uniqueMarkersArray = Object.values(uniqueMarkers);
-                    
-                    debugMsg += `Panel [${panelId}] trying to attach ${uniqueMarkersArray.length} markers.\n`;
-                    
-                    try {
-                        if (targetSeries.setMarkers) {
-                            targetSeries.setMarkers(uniqueMarkersArray);
-                            debugMsg += `Panel [${panelId}] setMarkers SUCCESS\n`;
-                            
-                            // Draw horizontal lines for structural pivots
-                            uniqueMarkersArray.forEach(m => {
-                                if (m.drawLine && m.val !== undefined) {
-                                    targetSeries.createPriceLine({
-                                        price: m.val,
-                                        color: m.color,
-                                        lineWidth: 1,
-                                        lineStyle: 2,
-                                        axisLabelVisible: false,
-                                    });
-                                }
-                            });
-                        } else if (LightweightCharts.createSeriesMarkers) {
-                            const markersPrimitive = LightweightCharts.createSeriesMarkers(targetSeries, uniqueMarkersArray);
-                            if (targetSeries.attachPrimitive) {
-                                targetSeries.attachPrimitive(markersPrimitive);
-                                debugMsg += `Panel [${panelId}] attachPrimitive SUCCESS\n`;
-                            }
-                        }
-                    } catch (err) {
-                        debugMsg += `Panel [${panelId}] ERROR: ${err.message}\n`;
-                    }
-                }
-            });
-            updateDebugInfo(debugMsg);
-
-        // Sync logic for this stock's charts
-        stockCharts.forEach((source) => {
-            // Restore previous zoom state if available
-            if (window.ACTIVE_RANGES && window.ACTIVE_RANGES[stockSymbol]) {
-                setTimeout(() => {
-                    source.chart.timeScale().setVisibleLogicalRange(window.ACTIVE_RANGES[stockSymbol]);
-                }, 10);
-            }
-
-            source.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-                if (!range) return;
-                window.ACTIVE_RANGES[stockSymbol] = range;
-                if (window.debouncedUpdateReturnsProfile) {
-                    window.debouncedUpdateReturnsProfile(stockSymbol);
-                }
-                stockCharts.forEach(target => {
-                    if (target.chart !== source.chart) target.chart.timeScale().setVisibleLogicalRange(range);
-                });
-            });
-
-            source.chart.subscribeCrosshairMove((param) => {
-                // Determine if crosshair is actually on chart
-                const isOnChart = param.point && param.time && param.point.x >= 0 && param.point.x <= source.container.clientWidth;
-                
-                if (isOnChart) {
-                        if (source.isPrice) {
-                            const srcCandle = param.seriesData.get(source.series);
-                            if (srcCandle) {
-                            // Find current index to get previous close for return calculation
-                            const targetData = dataset.data;
-                            const idx = targetData.findIndex(d => d.time === param.time);
-                            let retStr = '';
-                            if (idx > 0 && targetData[idx - 1]) {
-                                const prevClose = targetData[idx - 1].close;
-                                const currClose = srcCandle.close || srcCandle.value;
-                                const ret = ((currClose - prevClose) / prevClose * 100).toFixed(2);
-                                const retColor = ret >= 0 ? '#26a69a' : '#ef5350';
-                                retStr = ` <span style="color: ${retColor}">Ret: ${ret > 0 ? '+' : ''}${ret}%</span>`;
-                            }
-
-                            if (srcCandle.open !== undefined) {
-                                source.legend.innerHTML = `O: ${srcCandle.open} H: ${srcCandle.high} L: ${srcCandle.low} C: ${srcCandle.close}${retStr}`;
-                            } else {
-                                source.legend.innerHTML = `C: ${srcCandle.value}${retStr}`;
-                            }
-                        }
-                    } else {
-                        let legStr = '';
-                            source.seriesGroup.forEach(grp => {
-                                const candle = param.seriesData.get(grp.series);
-                                if (candle) legStr += `L${grp.lookback}: ${candle.value.toFixed(2)}  `;
-                            });
-                            source.legend.innerHTML = legStr || 'No Data';
-                        }
-                    }
-                stockCharts.forEach(target => {
-                    if (target.chart !== source.chart) {
-                        if (!isOnChart) {
-                            if (target.chart.clearCrosshairPosition) target.chart.clearCrosshairPosition();
-                        } else {
-                            const targetData = target.isPrice ? dataset.data : target.dataRef;
-                            const targetPoint = targetData.find(dt => dt.time === param.time);
-                            if (targetPoint && target.chart.setCrosshairPosition) {
-                                const price = targetPoint.value !== undefined ? targetPoint.value : targetPoint.close;
-                                const mainSeries = target.isPrice ? target.series : (target.seriesGroup && target.seriesGroup[0]?.series);
-                                if (mainSeries) target.chart.setCrosshairPosition(price, param.time, mainSeries);
-                            }
-                        }
-                    }
-                });
-            });
-        });
+        }, 50);
+    }
+    
     }
 
     // Trigger all active overlays to plot automatically
     document.querySelectorAll('.overlay-checkbox:checked').forEach(cb => {
         window.toggleOverlayInput(cb);
     });
+    // Render active marker rules in the property panel UI
+    if (state.stocks) {
+        state.stocks.forEach(stockSymbol => {
+            if (typeof window.renderActiveMarkers === 'function') {
+                window.applyStateToUI();
+            }
+        });
+    }
+
+    // Attach tree toggle listeners for TradingView-style object tree inspector
+    document.querySelectorAll('.tree-toggle').forEach(toggle => {
+        toggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const expanded = toggle.getAttribute('aria-expanded') === 'true';
+            const targetId = toggle.getAttribute('aria-controls');
+            const targetContainer = document.getElementById(targetId);
+            
+            if (!targetContainer) return;
+            
+            if (expanded) {
+                targetContainer.hidden = true;
+                toggle.setAttribute('aria-expanded', 'false');
+            } else {
+                targetContainer.hidden = false;
+                toggle.setAttribute('aria-expanded', 'true');
+            }
+        });
+    });
+
     } finally {
         isRendering = false;
     }
@@ -1325,8 +871,9 @@ window.toggleDocs = (btn, stockSymbol, derivId) => {
 };
 
 window.toggleOverlayInput = (checkbox) => {
-    const row = checkbox.closest('div');
-    const container = row.querySelector('.overlay-period-container');
+    const row = checkbox.closest('.layer-item') || checkbox.closest('div');
+    const container = row.querySelector('.layer-controls') || row.querySelector('.overlay-period-container');
+    if (!container) return;
     const input = container.querySelector('.overlay-period-input');
     const colorPicker = container.querySelector('.overlay-color-picker');
     
@@ -1348,7 +895,7 @@ window.updateOverlayFromDropdown = (elem) => {
         event.stopPropagation();
     }
     
-    const rowDivForData = elem.closest('div').parentElement;
+    const rowDivForData = elem.closest('.layer-item') || elem.closest('div').parentElement;
     const dataInput = rowDivForData.querySelector('.overlay-period-input') || elem;
     
     const stockSymbol = dataInput.dataset.stock;
@@ -1365,7 +912,8 @@ window.updateOverlayFromDropdown = (elem) => {
         container._overlaySeriesGroup = [];
     }
 
-    const dropdown = elem.closest('.dropdown-menu');
+    const dropdown = elem.closest('.layer-content') || elem.closest('.dropdown-menu');
+    if (!dropdown) return;
     const checkedBoxes = dropdown.querySelectorAll('.overlay-checkbox:checked');
     
     // We do NOT return early if length is 0, because we need to save the empty array to state!
@@ -1376,11 +924,12 @@ window.updateOverlayFromDropdown = (elem) => {
 
     checkedBoxes.forEach(box => {
         const type = box.value;
-        const rowDiv = box.closest('div');
-        const containerDiv = rowDiv.querySelector('.overlay-period-container');
+        const rowDiv = box.closest('.layer-item') || box.closest('div');
+        const containerDiv = rowDiv.querySelector('.layer-controls') || rowDiv.querySelector('.overlay-period-container');
+        if (!containerDiv) return;
         const input = containerDiv.querySelector('.overlay-period-input');
         const colorPicker = containerDiv.querySelector('.overlay-color-picker');
-        if (!input.value) return;
+        if (!input || !input.value) return;
 
         const baseColor = colorPicker ? colorPicker.value : COLORS[colorIdx % COLORS.length];
         const periods = input.value.split(',').map(p => parseInt(p.trim())).filter(p => !isNaN(p) && p > 0);
@@ -1577,7 +1126,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.type = 'button';
         btn.className = 'drawer-btn';
         btn.style.cssText = 'width: 100%; text-align: left; padding: 6px 12px; margin-bottom: 2px; background: none; border: none; color: var(--text-color); cursor: pointer; border-radius: 4px;';
-        btn.title = `${deriv.what_is_it}\n\nCalc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
+        btn.title = `${deriv.what_is_it}
+
+Calc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
         btn.innerHTML = `+ Add ${deriv.name}`;
         btn.onclick = () => window.addPanelInstance(deriv.id);
         
@@ -1589,7 +1140,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Inject Group Header for 2nd Order
     const header2 = document.createElement('div');
-    header2.style.cssText = 'padding: 4px 12px; font-weight: bold; background: var(--bg-surface); font-size: 10px; color: var(--text-muted); margin-top: 8px;';
+    header2.style.cssText = 'padding: 4px 12px; font-weight: bold; background: var(--bg-surface); font-size: 10px; color: var(--text-muted); margin-top: 4px;';
     header2.textContent = '2ND ORDER';
     derivForm.appendChild(header2);
     
@@ -1598,7 +1149,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.type = 'button';
         btn.className = 'drawer-btn';
         btn.style.cssText = 'width: 100%; text-align: left; padding: 6px 12px; margin-bottom: 2px; background: none; border: none; color: var(--text-color); cursor: pointer; border-radius: 4px;';
-        btn.title = `${deriv.what_is_it}\n\nCalc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
+        btn.title = `${deriv.what_is_it}
+
+Calc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
         btn.innerHTML = `+ Add ${deriv.name}`;
         btn.onclick = () => window.addPanelInstance(deriv.id);
         
@@ -1610,7 +1163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Inject Group Header for 3rd Order
     const header3 = document.createElement('div');
-    header3.style.cssText = 'padding: 4px 12px; font-weight: bold; background: var(--bg-surface); font-size: 10px; color: var(--text-muted); margin-top: 8px;';
+    header3.style.cssText = 'padding: 4px 12px; font-weight: bold; background: var(--bg-surface); font-size: 10px; color: var(--text-muted); margin-top: 4px;';
     header3.textContent = '3RD ORDER';
     derivForm.appendChild(header3);
     
@@ -1619,7 +1172,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.type = 'button';
         btn.className = 'drawer-btn';
         btn.style.cssText = 'width: 100%; text-align: left; padding: 6px 12px; margin-bottom: 2px; background: none; border: none; color: var(--text-color); cursor: pointer; border-radius: 4px;';
-        btn.title = `${deriv.what_is_it}\n\nCalc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
+        btn.title = `${deriv.what_is_it}
+
+Calc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
         btn.innerHTML = `+ Add ${deriv.name}`;
         btn.onclick = () => window.addPanelInstance(deriv.id);
         
@@ -1631,7 +1186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Inject Group Header for Profile
     const headerProfile = document.createElement('div');
-    headerProfile.style.cssText = 'padding: 4px 12px; font-weight: bold; background: var(--bg-surface); font-size: 10px; color: var(--text-muted); margin-top: 8px;';
+    headerProfile.style.cssText = 'padding: 4px 12px; font-weight: bold; background: var(--bg-surface); font-size: 10px; color: var(--text-muted); margin-top: 4px;';
     headerProfile.textContent = 'PROFILE';
     derivForm.appendChild(headerProfile);
     
@@ -1640,7 +1195,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.type = 'button';
         btn.className = 'drawer-btn';
         btn.style.cssText = 'width: 100%; text-align: left; padding: 6px 12px; margin-bottom: 2px; background: none; border: none; color: var(--text-color); cursor: pointer; border-radius: 4px;';
-        btn.title = `${deriv.what_is_it}\n\nCalc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
+        btn.title = `${deriv.what_is_it}
+
+Calc: ${deriv.calculation}\nUsage: ${deriv.usage}`;
         btn.innerHTML = `+ Add ${deriv.name}`;
         btn.onclick = () => window.addPanelInstance(deriv.id);
         
@@ -1759,6 +1316,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     sessionStorage.setItem(STATE_KEY, JSON.stringify(state));
                     window.ACTIVE_WORKSPACE = file;
                     sessionStorage.setItem('active_workspace', file);
+                    switchAppMode('charting');
                     applyStateToUI(state);
                     renderCharts(state);
                     closeDrawer();
@@ -1795,12 +1353,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const emptyState = { 
                 timeframes: { 'TCS': 'daily' }, 
                 stocks: ['TCS'], 
-                panels: [
-                    { instanceId: pId1, derivId: 'profile_direction' },
-                    { instanceId: pId2, derivId: 'profile_amplitude' },
-                    { instanceId: pId3, derivId: 'profile_rhythm' },
-                    { instanceId: pId4, derivId: 'profile_regularity' }
-                ], 
+                panels: [], 
                 lookbacks: { 'TCS': { [pId1]: [20], [pId2]: [20], [pId3]: [20], [pId4]: [20] } },
                 plots: { 'TCS': 'line' },
                 overlays: {},
@@ -1853,6 +1406,220 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // --- MARKERS SYSTEM ---
+window.buildUnifiedInspector = function(stockSymbol, state) {
+    const tf = (state.timeframes && state.timeframes[stockSymbol]) || 'weekly';
+    const plotType = (state.plots && state.plots[stockSymbol]) || 'candle';
+    const markers = (state.markers && state.markers[stockSymbol]) || [];
+    
+    let html = `
+    <aside class="sidebar" style="width:100%; border:none; padding:0; display:flex; flex-direction:column; height:100%;">
+      <section class="panel" id="panel-${stockSymbol}" aria-label="${stockSymbol} panel" style="flex:1; overflow-y:auto;">
+        <header class="panel-header" onclick="togglePanel('panel-${stockSymbol}')" style="background:var(--panel-header-bg); padding:0.5rem; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+          <h2 style="font-size:0.8rem; font-weight:600; color:var(--text-light); margin:0;">${stockSymbol} Settings</h2>
+          <button type="button" aria-label="Collapse panel" style="background:none; border:none; color:inherit; font-size:0.6rem; cursor:pointer;" onclick="event.stopPropagation(); togglePanel('panel-${stockSymbol}')">▼</button>
+        </header>
+        <nav class="layer-tree" aria-label="Layer tree for ${stockSymbol}">
+          <ul style="list-style:none; padding:0; margin:0;">
+            
+            <!-- Price Layer -->
+            <li data-type="layer" class="layer-item" onclick="window.toggleLayerClass(this)">Price layer</li>
+            
+            <li data-type="plot" class="child-of-layer">
+              Timeframe 
+              <select class="inspector-input timeframe-input compact" data-stock="${stockSymbol}" style="margin-left:auto; width:80px; font-size:0.65rem;">
+                  <option value="daily" ${tf === 'daily' ? 'selected' : ''}>Daily</option>
+                  <option value="weekly" ${tf === 'weekly' ? 'selected' : ''}>Weekly</option>
+                  <option value="monthly" ${tf === 'monthly' ? 'selected' : ''}>Monthly</option>
+              </select>
+            </li>
+            <li data-type="plot" class="child-of-layer">
+              Plot Type 
+              <select class="inspector-input plot-input compact" data-stock="${stockSymbol}" style="margin-left:auto; width:80px; font-size:0.65rem;">
+                  <option value="candle" ${plotType === 'candle' ? 'selected' : ''}>Candle</option>
+                  <option value="line" ${plotType === 'line' ? 'selected' : ''}>Line</option>
+              </select>
+            </li>
+            
+            <!-- Overlays within Price Layer -->
+    `;
+    
+    ['sma', 'wma', 'linreg'].forEach(type => {
+        const colors = { sma: '#fbc02d', wma: '#ff5252', linreg: '#448aff' };
+        const names = { sma: 'SMA', wma: 'WMA', linreg: 'LinReg' };
+        const existing = (state.overlays && state.overlays[stockSymbol] && state.overlays[stockSymbol]['price']) ? state.overlays[stockSymbol]['price'].find(o => o.type === type) : null;
+        const isChecked = existing ? 'checked' : '';
+        const val = existing ? existing.period : '';
+        
+        html += `
+            <li data-type="overlay" class="child-of-layer">
+              ${names[type]}
+              <div style="display:flex; gap:4px; margin-left:auto; align-items:center;">
+                  <input type="checkbox" class="overlay-checkbox" value="${type}" onchange="window.toggleOverlayInput(this)" ${isChecked} aria-label="Toggle ${names[type]}">
+                  <input type="color" class="overlay-color-picker" value="${existing && existing.color ? existing.color : colors[type]}" onchange="window.updateOverlayFromDropdown(this)" style="width:16px;height:16px;border:none;padding:0;cursor:pointer;">
+                  <input type="number" class="inspector-input overlay-period-input" data-stock="${stockSymbol}" data-panel="price" data-type="${type}" value="${val}" placeholder="Per" onchange="window.updateOverlayFromDropdown(this)" style="width:40px; font-size:0.65rem; padding:1px;">
+              </div>
+            </li>
+        `;
+    });
+    
+    html += `
+            <!-- Market Structure Layer -->
+            <li data-type="layer" class="layer-item" onclick="window.toggleLayerClass(this)" style="margin-top:4px;">Market Structure layer</li>
+            
+            <li data-type="marker" class="child-of-layer" style="padding:4px 8px; justify-content:center;">
+              <select class="inspector-input compact" style="width:100%; font-size:0.65rem;" onchange="window.applyMarkerTemplate(this, '${stockSymbol}', 'price')">
+                  <option value="">+ Add Template...</option>
+                  <option value='{"derivId":"pivot_zigzag", "operator":">", "val":0, "shape":"arrowDown", "overrideLookback":"1:1:0"}'>Pivot ZigZag - Minor (1:1)</option>
+                  <option value='{"derivId":"pivot_zigzag", "operator":">", "val":0, "shape":"arrowDown", "overrideLookback":"5:5:0"}'>Pivot ZigZag - Major (5:5)</option>
+                  <option value='{"derivId":"swing_trendlines", "operator":"bounce", "val":3, "shape":"arrowUp"}'>Swing Trendlines (Bounce)</option>
+                  <option value='{"derivId":"swing_trendlines", "operator":"breakout", "val":3, "shape":"arrowDown"}'>Swing Trendlines (Breakout)</option>
+              </select>
+            </li>
+    `;
+    
+    markers.forEach((r, idx) => {
+        const isPivot = r.derivId === 'pivot_zigzag';
+        const isTrendline = r.derivId === 'swing_trendlines';
+        
+        const opId = `m-upd-op-${stockSymbol}-${r.index !== undefined ? r.index : idx}`;
+        const valId = `m-upd-val-${stockSymbol}-${r.index !== undefined ? r.index : idx}`;
+        const shapeId = `m-upd-shape-${stockSymbol}-${r.index !== undefined ? r.index : idx}`;
+        const lbId = `m-upd-lb-${stockSymbol}-${r.index !== undefined ? r.index : idx}`;
+        const trueIdx = r.index !== undefined ? r.index : idx;
+        
+        if (isPivot) {
+            let parsedLbL = 5, parsedLbR = 5;
+            if (r.overrideLookback) {
+                const parts = String(r.overrideLookback).split(':');
+                parsedLbL = parseInt(parts[0]) || 5;
+                parsedLbR = parseInt(parts[1]) || parsedLbL;
+            }
+            html += `
+                <li data-type="marker" class="child-of-layer" style="font-weight:bold; color:var(--text-light); border-top:1px dashed #2d3748; margin-top:2px;">
+                  Pivot ZigZag
+                  <button onclick="window.removeMarkerRule('${stockSymbol}', ${trueIdx})" style="background:none; border:none; color:#ef4444; cursor:pointer; margin-left:auto;">✖</button>
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  Mode
+                  <select id="${opId}" style="margin-left:auto; font-size:0.65rem;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                      <option value=">" ${r.operator === '>' ? 'selected' : ''}>Highs</option>
+                      <option value="<" ${r.operator === '<' ? 'selected' : ''}>Lows</option>
+                      <option value="both" ${r.operator === 'both' ? 'selected' : ''}>Both</option>
+                  </select>
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  Left Bars
+                  <input type="number" id="${lbId}-L" value="${parsedLbL}" style="margin-left:auto; width:40px; font-size:0.65rem;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  Right Bars
+                  <input type="number" id="${lbId}-R" value="${parsedLbR}" style="margin-left:auto; width:40px; font-size:0.65rem;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  ZigZag Line
+                  <input type="checkbox" id="m-upd-zz-${stockSymbol}-${trueIdx}" ${r.drawZigZag ? 'checked' : ''} style="margin-left:auto;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                </li>
+                <input type="hidden" id="${valId}" value="0">
+                <input type="hidden" id="${shapeId}" value="arrowDown">
+            `;
+        } else if (isTrendline) {
+            html += `
+                <li data-type="marker" class="child-of-layer" style="font-weight:bold; color:var(--text-light); border-top:1px dashed #2d3748; margin-top:2px;">
+                  Swing Trendlines
+                  <button onclick="window.removeMarkerRule('${stockSymbol}', ${trueIdx})" style="background:none; border:none; color:#ef4444; cursor:pointer; margin-left:auto;">✖</button>
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  Mode
+                  <select id="${opId}" style="margin-left:auto; font-size:0.65rem;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                      <option value="bounce" ${r.operator === 'bounce' ? 'selected' : ''}>Bounce</option>
+                      <option value="breakout" ${r.operator === 'breakout' ? 'selected' : ''}>Breakout</option>
+                  </select>
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  Fractal Size
+                  <input type="number" id="${valId}" value="${r.val || 3}" style="margin-left:auto; width:40px; font-size:0.65rem;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                </li>
+                <input type="hidden" id="${lbId}" value="">
+                <input type="hidden" id="${shapeId}" value="arrowDown">
+            `;
+        } else {
+            html += `
+                <li data-type="marker" class="child-of-layer" style="font-weight:bold; color:var(--text-light); border-top:1px dashed #2d3748; margin-top:2px;">
+                  Condition: ${r.derivId}
+                  <button onclick="window.removeMarkerRule('${stockSymbol}', ${trueIdx})" style="background:none; border:none; color:#ef4444; cursor:pointer; margin-left:auto;">✖</button>
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  Logic
+                  <select id="${opId}" style="margin-left:auto; font-size:0.65rem;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                      <option value=">" ${r.operator === '>' ? 'selected' : ''}>&gt;</option>
+                      <option value="<" ${r.operator === '<' ? 'selected' : ''}>&lt;</option>
+                  </select>
+                </li>
+                <li data-type="overlay" class="child-of-layer" style="padding-left:1.5rem;">
+                  Threshold
+                  <input type="number" id="${valId}" value="${r.val !== undefined ? r.val : r.threshold}" step="0.1" style="margin-left:auto; width:40px; font-size:0.65rem;" onchange="window.updateMarkerRule('${stockSymbol}', ${trueIdx}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                </li>
+                <input type="hidden" id="${lbId}" value="">
+                <input type="hidden" id="${shapeId}" value="arrowDown">
+            `;
+        }
+    });
+    
+    html += `
+          </ul>
+        </nav>
+      </section>
+    </aside>
+    `;
+    
+    window.toggleLayerClass = function(el) {
+        el.classList.toggle('collapsed');
+        let next = el.nextElementSibling;
+        while(next && next.classList.contains('child-of-layer')) {
+            next.style.display = el.classList.contains('collapsed') ? 'none' : 'flex';
+            next = next.nextElementSibling;
+        }
+    };
+    
+    return html;
+};
+
+
+window.addNestedMarker = function(stockSymbol, panelId) {
+    const builder = document.getElementById('condition-builder-' + stockSymbol + '-' + panelId);
+    if (!builder) return;
+    const rows = builder.querySelectorAll('.condition-row');
+    const conditions = [];
+    rows.forEach(r => {
+        const dId = r.querySelector('.cond-deriv').value;
+        const op = r.querySelector('.cond-op').value;
+        const val = parseFloat(r.querySelector('.cond-val').value);
+        if (!isNaN(val)) {
+            conditions.push({ derivId: dId, operator: op, threshold: val });
+        }
+    });
+    if (conditions.length === 0) {
+        alert('Please add at least one valid condition.');
+        return;
+    }
+    const shape = document.getElementById('marker-shape-' + stockSymbol + '-' + panelId).value;
+
+    const state = loadState();
+    if (!state.markers) state.markers = {};
+    if (!state.markers[stockSymbol]) state.markers[stockSymbol] = [];
+    
+    state.markers[stockSymbol].push({
+        isNested: true,
+        originPanelId: panelId,
+        shape: shape,
+        conditions: conditions
+    });
+    
+    saveState(state);
+    window.applyStateToUI();
+    window.refreshMarkers(stockSymbol);
+};
+
 window.addMarkerRule = function(stockSymbol, derivId) {
     const op = document.getElementById('marker-op-' + stockSymbol + '-' + derivId).value;
     const val = parseFloat(document.getElementById('marker-val-' + stockSymbol + '-' + derivId).value);
@@ -1876,7 +1643,8 @@ window.addMarkerRule = function(stockSymbol, derivId) {
     });
     
     saveState(state);
-    window.triggerUpdate();
+    window.applyStateToUI();
+    window.refreshMarkers(stockSymbol);
 };
 
 window.addPivotMarker = function(stockSymbol, panelId = 'price') {
@@ -1901,28 +1669,69 @@ window.addPivotMarker = function(stockSymbol, panelId = 'price') {
     window.triggerUpdate();
 };
 
+window.clearAllMarkers = function(stockSymbol) {
+    const state = loadState();
+    if (state.markers) {
+        state.markers[stockSymbol] = [];
+    }
+    saveState(state);
+    window.applyStateToUI();
+    window.refreshMarkers(stockSymbol);
+};
+
 window.removeMarkerRule = function(stockSymbol, index) {
     const state = loadState();
     if (state.markers && state.markers[stockSymbol]) {
         state.markers[stockSymbol].splice(index, 1);
         saveState(state);
-        window.triggerUpdate();
+        window.applyStateToUI();
+    window.refreshMarkers(stockSymbol);
     }
 };
 
 window.updateMarkerRule = function(stockSymbol, index, opId, valId, shapeId, lbId) {
     const state = loadState();
-    if (state.markers && state.markers[stockSymbol]) {
+    if (state.markers && state.markers[stockSymbol] && state.markers[stockSymbol][index]) {
         const rule = state.markers[stockSymbol][index];
-        if (rule) {
-            rule.operator = document.getElementById(opId).value;
-            rule.threshold = parseFloat(document.getElementById(valId).value) || 0;
-            rule.shape = document.getElementById(shapeId).value;
-            const lbElem = document.getElementById(lbId);
-            if (lbElem) rule.overrideLookback = lbElem.value;
-            saveState(state);
-            window.triggerUpdate();
+        const opSelect = document.getElementById(opId);
+        if (opSelect) {
+            rule.operator = opSelect.value;
         }
+        
+        const valInput = document.getElementById(valId);
+        if (valInput) {
+            const newVal = parseFloat(valInput.value) || 0;
+            if (rule.val !== undefined) rule.val = newVal;
+            else rule.threshold = newVal;
+        }
+
+        const shapeSelect = document.getElementById(shapeId);
+        if (shapeSelect) {
+            rule.shape = shapeSelect.value;
+        }
+
+        if (rule.derivId === 'pivot_zigzag') {
+            const lbL = parseInt(document.getElementById(`${lbId}-L`)?.value) || 5;
+            const lbR = parseInt(document.getElementById(`${lbId}-R`)?.value) || 5;
+            rule.overrideLookback = `${lbL}:${lbR}:0`;
+            rule.drawZigZag = document.getElementById(`m-upd-zz-${stockSymbol}-${index}`)?.checked || false;
+            rule.showLabels = document.getElementById(`m-upd-lbl-${stockSymbol}-${index}`)?.checked || false;
+        } else {
+            const lbInput = document.getElementById(lbId);
+            if (lbInput) {
+                rule.overrideLookback = lbInput.value;
+            }
+        }
+
+        const tolInput = document.getElementById(`m-upd-tol-${stockSymbol}-${index}`);
+        if (tolInput) rule.tol = parseFloat(tolInput.value) || 0.5;
+
+        const expInput = document.getElementById(`m-upd-exp-${stockSymbol}-${index}`);
+        if (expInput) rule.maxBars = parseInt(expInput.value) || 100;
+        
+        saveState(state);
+        window.applyStateToUI();
+        window.refreshMarkers(stockSymbol);
     }
 };
 
@@ -1935,7 +1744,8 @@ window.clearMarkers = function(stockSymbol, derivId) {
             return mPanelId !== derivId;
         });
         saveState(state);
-        window.triggerUpdate();
+        window.applyStateToUI();
+    window.refreshMarkers(stockSymbol);
     }
 };
 
@@ -1947,540 +1757,496 @@ window.applyMarkerTemplate = function(selectElement, stockSymbol, derivId) {
     if (!state.markers) state.markers = {};
     if (!state.markers[stockSymbol]) state.markers[stockSymbol] = [];
     
-    // Auto-clear existing pivot rules for this panel if applying a new pivot template
-    const newDerivId = template.overrideDerivId || derivId;
-    if (newDerivId.startsWith('pivot')) {
-        state.markers[stockSymbol] = state.markers[stockSymbol].filter(r => 
-            !(r.originPanelId === derivId && (r.derivId && r.derivId.startsWith('pivot')))
-        );
-    }
-    
-    state.markers[stockSymbol].push({
-        derivId: template.overrideDerivId || derivId,
-        originPanelId: derivId,
-        operator: template.op,
-        threshold: template.val,
-        shape: template.shape,
-        overrideLookback: template.overrideLookback || null
-    });
+    template.originPanelId = derivId;
+    state.markers[stockSymbol].push(template);
     
     saveState(state);
-    window.triggerUpdate();
+    window.applyStateToUI();
+    window.refreshMarkers(stockSymbol);
     selectElement.value = ""; 
 };
 
-window.renderActiveMarkers = function(stockSymbol) {
-    const state = loadState();
-    const rules = (state.markers && state.markers[stockSymbol]) || [];
-    
-    const grouped = {};
-    rules.forEach((r, i) => {
-        const safeDerivId = r.derivId || '';
-        const panelId = r.originPanelId || (safeDerivId.startsWith('pivot') ? 'price' : safeDerivId) || 'price';
-        if (!grouped[panelId]) grouped[panelId] = [];
-        grouped[panelId].push({ ...r, index: i });
-    });
-    
-    Object.keys(grouped).forEach(panelId => {
-        const listDiv = document.getElementById('markers-list-' + stockSymbol + '-' + panelId);
-        if (listDiv) {
-            listDiv.innerHTML = grouped[panelId].map(r => {
-                const prefix = (r.derivId && r.derivId !== panelId) ? r.derivId : '';
-                const opId = `m-upd-op-${stockSymbol}-${r.index}`;
-                const valId = `m-upd-val-${stockSymbol}-${r.index}`;
-                const shapeId = `m-upd-shape-${stockSymbol}-${r.index}`;
-                const lbId = `m-upd-lb-${stockSymbol}-${r.index}`;
-                
-                let lbHtml = '';
-                if (r.overrideLookback || (r.derivId && r.derivId.startsWith('pivot'))) {
-                    lbHtml = `<input type="text" class="inspector-input" id="${lbId}" value="${r.overrideLookback || '5:2:0'}" style="width:50px; padding:2px; font-size:9px;" title="Lookback">`;
-                }
+window.renderActiveMarkers = function(stockSymbol) { return; // Replaced by applyStateToUI 
 
-                return '<div style="display:flex; flex-direction:column; margin-top:6px; padding:6px; background:rgba(255,255,255,0.05); border-radius:4px; gap:4px;">' +
-                    (prefix ? '<div style="font-size:9px; font-weight:bold; color:var(--text-muted);">' + prefix + '</div>' : '') +
-                    '<div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">' +
-                        `<select class="inspector-input" id="${opId}" style="width:35px; padding:2px; font-size:10px;">
-                            <option value=">" ${r.operator === '>' ? 'selected' : ''}>&gt;</option>
-                            <option value="<" ${r.operator === '<' ? 'selected' : ''}>&lt;</option>
-                        </select>` +
-                        `<input type="text" class="inspector-input" id="${valId}" value="${r.threshold}" style="width:45px; padding:2px; font-size:10px;" title="Threshold">` +
-                        lbHtml +
-                        `<select class="inspector-input" id="${shapeId}" style="width:50px; padding:2px; font-size:10px;">
-                            <option value="arrowUp" ${r.shape === 'arrowUp' ? 'selected' : ''}>Up</option>
-                            <option value="arrowDown" ${r.shape === 'arrowDown' ? 'selected' : ''}>Dn</option>
-                        </select>` +
-                        `<button onclick="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')" class="btn" style="padding:2px 4px; font-size:10px;">Upd</button>` +
-                        `<button onclick="window.removeMarkerRule('${stockSymbol}', ${r.index})" style="background:none; border:none; color:#ff5252; cursor:pointer; font-size:10px; padding:2px;">✕</button>` +
-                    '</div>' +
-                '</div>';
-            }).join('');
-        }
-    });
-};
+    try {
+        const state = loadState();
+        const rules = (state.markers && state.markers[stockSymbol]) || [];
 
-window.updateSource = function(elem) {
-    const stock = elem.dataset.stock;
-    const derivId = elem.dataset.deriv;
-    const container = elem.closest('.inspector-group');
-    const select = container.querySelector('.source-select');
-    const paramInput = container.querySelector('.source-param');
-    
-    if (select.value === 'linreg') {
-        paramInput.style.display = 'inline-block';
-    } else {
-        paramInput.style.display = 'none';
-    }
-    
-    const state = loadState();
-    state.sources = state.sources || {};
-    state.sources[stock] = state.sources[stock] || {};
-    state.sources[stock][derivId] = {
-        type: select.value,
-        param: paramInput.value || '20'
-    };
-    saveState(state);
-    
-    // Refresh chart to apply new data
-    renderCharts(state);
-};
+        document.querySelectorAll(`[id^="markers-list-${stockSymbol}-"]`).forEach(el => el.innerHTML = '');
+        const grouped = {};
+        rules.forEach((r, i) => {
+            const safeDerivId = r.derivId || '';
+            const panelId = r.originPanelId || (safeDerivId.startsWith('pivot') ? 'price' : safeDerivId) || 'price';
+            if (!grouped[panelId]) grouped[panelId] = [];
+            grouped[panelId].push({ ...r, index: i });
+        });
+        
+        Object.keys(grouped).forEach(panelId => {
+            const listDiv = document.getElementById('markers-list-' + stockSymbol + '-' + panelId);
+            if (listDiv) {
+                const listHtml = grouped[panelId].map(r => {
+                    if (r.isNested) return ''; 
 
-window.updateNormalization = function(elem) {
-    const stock = elem.dataset.stock;
-    const derivId = elem.dataset.deriv;
-    const container = elem.closest('.inspector-group');
-    const select = container.querySelector('.norm-select');
-    const periodInput = container.querySelector('.norm-period');
-    
-    if (select.value !== 'none') {
-        periodInput.style.display = 'inline-block';
-    } else {
-        periodInput.style.display = 'none';
-    }
-    
-    const state = loadState();
-    state.normalizations = state.normalizations || {};
-    state.normalizations[stock] = state.normalizations[stock] || {};
-    state.normalizations[stock][derivId] = {
-        type: select.value,
-        period: periodInput.value || '100'
-    };
-    saveState(state);
-    
-    renderCharts(state);
-};
+                    const opId = `m-upd-op-${stockSymbol}-${r.index}`;
+                    const valId = `m-upd-val-${stockSymbol}-${r.index}`;
+                    const shapeId = `m-upd-shape-${stockSymbol}-${r.index}`;
+                    const lbId = `m-upd-lb-${stockSymbol}-${r.index}`;
+                    
+                    const isPivot = r.derivId === 'pivot_zigzag';
+                    const isTrendline = r.derivId === 'swing_trendlines';
 
-window.updatePivotLookback = function(inputEl) {
-    const derivId = inputEl.getAttribute('data-deriv');
-    const stockSymbol = inputEl.getAttribute('data-stock');
-    
-    const group = inputEl.closest('.inspector-group');
-    const backEl = group.querySelector('.pivot-input-back');
-    const aheadEl = group.querySelector('.pivot-input-ahead');
-    const threshEl = group.querySelector('.pivot-input-thresh');
-    
-    const back = parseInt(backEl.value.trim()) || 5;
-    const ahead = parseInt(aheadEl.value.trim()) || back;
-    const thresh = parseFloat(threshEl.value.trim()) || 0;
-    
-    const val = back + ':' + ahead + ':' + thresh;
-    
-    const state = loadState();
-    state.lookbacks = state.lookbacks || {};
-    state.lookbacks[stockSymbol] = state.lookbacks[stockSymbol] || {};
-    state.lookbacks[stockSymbol][derivId] = [val]; 
-    saveState(state);
-    window.triggerUpdate();
-};
+                    const childLiStyle = "padding: 4px 8px 4px 24px; font-size: 11px; color: var(--text-muted, #8b9bb4); display: flex; align-items: center; justify-content: space-between; border-left: 2px solid var(--border-color, #2d3748); margin-left: 8px;";
+                    const inputStyle = "background: transparent; border: 1px solid var(--border-color, #2d3748); color: inherit; padding: 2px; font-size: 10px; width: 50px; text-align: right;";
+                    const selectStyle = "background: transparent; border: 1px solid var(--border-color, #2d3748); color: inherit; padding: 2px; font-size: 10px; text-align: right;";
 
-
-// --- SCREENER LOGIC ---
-function switchAppMode(mode) {
-    window.CURRENT_APP_MODE = mode; // Store mode globally for renderCharts
-    document.querySelectorAll('.mode-toggle button').forEach(b => b.classList.remove('active'));
-    document.querySelector(`.mode-toggle button[data-mode="${mode}"]`).classList.add('active');
-    
-    document.getElementById('main-chart-container').style.display = mode === 'charting' ? 'grid' : 'none';
-    
-    const screenerContainer = document.getElementById('screener-container');
-    if (screenerContainer) screenerContainer.style.display = mode === 'screener' ? 'block' : 'none';
-    
-    const profileContainer = document.getElementById('profiles-container');
-    if (profileContainer) profileContainer.style.display = mode === 'profiles' ? 'grid' : 'none';
-    
-    if (mode === 'screener' && document.getElementById('screener-deriv').children.length === 0) {
-        initScreenerUI();
-    }
-    
-    if (mode === 'profiles') {
-        // Load a mock state with small cap stocks when opening Profile Studio
-        const smallCaps = ['DIXON', 'KPITTECH', 'POLYCAB'];
-        const mockState = {
-            stocks: smallCaps,
-            timeframes: { 'DIXON': 'daily', 'KPITTECH': 'daily', 'POLYCAB': 'daily' },
-            lookbacks: { 'DIXON': {}, 'KPITTECH': {}, 'POLYCAB': {} },
-            plots: { 'DIXON': 'line', 'KPITTECH': 'line', 'POLYCAB': 'line' },
-            overlays: { 'DIXON': { 'price': [] }, 'KPITTECH': { 'price': [] }, 'POLYCAB': { 'price': [] } },
-            markers: {},
-            panels: [
-                { instanceId: 'profile_log_price', derivId: 'log_price' },
-                { instanceId: 'profile_roc', derivId: 'roc_log' },
-                { instanceId: 'profile_roc_std', derivId: 'roc_std' },
-                { instanceId: 'profile_roc_stderr', derivId: 'roc_stderr' }
-            ]
-        };
-        renderCharts(mockState);
-    }
-}
-
-document.querySelectorAll('.mode-toggle button').forEach(btn => {
-    btn.addEventListener('click', (e) => switchAppMode(e.target.dataset.mode));
-});
-
-function initScreenerUI() {
-    const derivSelect = document.getElementById('screener-deriv');
-    DERIVATIVES_CONFIG.forEach(d => {
-        const opt = document.createElement('option');
-        opt.value = d.id;
-        opt.textContent = d.name;
-        derivSelect.appendChild(opt);
-    });
-    
-    document.getElementById('btn-run-screener').addEventListener('click', runScreener);
-    document.getElementById('btn-load-screener-panels').addEventListener('click', loadScreenerPanels);
-}
-
-let lastScreenerResults = [];
-
-async function runScreener() {
-    const derivId = document.getElementById('screener-deriv').value;
-    const lookback = parseInt(document.getElementById('screener-lookback').value) || 20;
-    const op = document.getElementById('screener-op').value;
-    const val = parseFloat(document.getElementById('screener-val').value);
-    
-    const dConfig = DERIVATIVES_CONFIG.find(d => d.id === derivId);
-    if (!dConfig) return;
-
-    const progressDiv = document.getElementById('screener-progress');
-    const countSpan = document.getElementById('screener-count');
-    const totalSpan = document.getElementById('screener-total');
-    const tbody = document.getElementById('screener-tbody');
-    
-    progressDiv.style.display = 'block';
-    totalSpan.textContent = TICKERS.length;
-    tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center;">Scanning...</td></tr>';
-    
-    lastScreenerResults = [];
-    let processed = 0;
-    
-    // Process in batches of 20 to avoid overwhelming the browser
-    const BATCH_SIZE = 20;
-    for (let i = 0; i < TICKERS.length; i += BATCH_SIZE) {
-        const batch = TICKERS.slice(i, i + BATCH_SIZE);
-        const promises = batch.map(async tickerObj => {
-            const sym = tickerObj.symbol;
-            // Fake a state to compute the derivative
-            const tempState = { panels: [{ instanceId: 'temp_instance', derivId: derivId }], lookbacks: { [sym]: { 'temp_instance': [lookback] } } };
-            const data = await fetchRealData(sym, 'daily', tempState, tempState); // might need to adjust based on computeDerivatives signature
-            
-            if (data.derivData && data.derivData['temp_instance']) {
-                const series = data.derivData['temp_instance'];
-                if (series.length > 0) {
-                    const lastVal = series[series.length - 1].value;
-                    if (lastVal !== undefined && lastVal !== null) {
-                        let match = false;
-                        if (op === '>' && lastVal > val) match = true;
-                        if (op === '<' && lastVal < val) match = true;
+                    if (isPivot) {
+                        let parsedLbL = 5;
+                        let parsedLbR = 5;
+                        if (r.overrideLookback) {
+                            const parts = String(r.overrideLookback).split(':');
+                            parsedLbL = parseInt(parts[0]) || 5;
+                            parsedLbR = parseInt(parts[1]) || parsedLbL;
+                        }
                         
-                        if (match) {
-                            lastScreenerResults.push({ symbol: sym, name: tickerObj.name, value: lastVal });
+                        return `
+                        <div>
+                            <div class="layer-item" style="padding-left:12px; margin-left:8px; border-left: 2px solid #5a9cf8; display:flex; justify-content:space-between; align-items:center;">
+                                <span>Pivot Layer</span>
+                                <button onclick="window.removeMarkerRule('${stockSymbol}', ${r.index})" style="background:none; border:none; color:#ef4444; cursor:pointer; padding:0 4px;">✖</button>
+                            </div>
+                            <div style="${childLiStyle}">
+                                <span>Mode</span>
+                                <select id="${opId}" style="${selectStyle}" onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                                    <option value=">" ${r.operator === '>' ? 'selected' : ''}>Highs</option>
+                                    <option value="<" ${r.operator === '<' ? 'selected' : ''}>Lows</option>
+                                    <option value="both" ${r.operator === 'both' ? 'selected' : ''}>Both</option>
+                                </select>
+                            </div>
+                            <div style="${childLiStyle}">
+                                <span>Left Bars</span>
+                                <input type="number" id="${lbId}-L" style="${inputStyle}" value="${parsedLbL}" onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                            </div>
+                            <div style="${childLiStyle}">
+                                <span>Right Bars</span>
+                                <input type="number" id="${lbId}-R" style="${inputStyle}" value="${parsedLbR}" onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                            </div>
+                            <div style="${childLiStyle}">
+                                <span>ZigZag Line</span>
+                                <input type="checkbox" id="m-upd-zz-${stockSymbol}-${r.index}" ${r.drawZigZag ? 'checked' : ''} onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                            </div>
+                            <input type="hidden" id="${valId}" value="0">
+                            <input type="hidden" id="${shapeId}" value="arrowDown">
+                        </div>`;
+                    }
+
+                    if (isTrendline) {
+                        return `
+                        <div>
+                            <div class="layer-item" style="padding-left:12px; margin-left:8px; border-left: 2px solid #5a9cf8; display:flex; justify-content:space-between; align-items:center;">
+                                <span>Trendlines Layer</span>
+                                <button onclick="window.removeMarkerRule('${stockSymbol}', ${r.index})" style="background:none; border:none; color:#ef4444; cursor:pointer; padding:0 4px;">✖</button>
+                            </div>
+                            <div style="${childLiStyle}">
+                                <span>Mode</span>
+                                <select id="${opId}" style="${selectStyle}" onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                                    <option value="bounce" ${r.operator === 'bounce' ? 'selected' : ''}>Bounce</option>
+                                    <option value="breakout" ${r.operator === 'breakout' ? 'selected' : ''}>Breakout</option>
+                                </select>
+                            </div>
+                            <div style="${childLiStyle}">
+                                <span>Fractal Size</span>
+                                <input type="number" id="${valId}" style="${inputStyle}" value="${r.val || 3}" onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                            </div>
+                            <input type="hidden" id="${lbId}" value="">
+                            <input type="hidden" id="${shapeId}" value="arrowDown">
+                        </div>`;
+                    }
+                    
+                    return `
+                    <div>
+                        <div class="layer-item" style="padding-left:12px; margin-left:8px; border-left: 2px solid #5a9cf8; display:flex; justify-content:space-between; align-items:center;">
+                            <span>Condition: ${r.derivId}</span>
+                            <button onclick="window.removeMarkerRule('${stockSymbol}', ${r.index})" style="background:none; border:none; color:#ef4444; cursor:pointer; padding:0 4px;">✖</button>
+                        </div>
+                        <div style="${childLiStyle}">
+                            <span>Logic</span>
+                            <select id="${opId}" style="${selectStyle}" onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                                <option value=">" ${r.operator === '>' ? 'selected' : ''}>&gt;</option>
+                                <option value="<" ${r.operator === '<' ? 'selected' : ''}>&lt;</option>
+                                <option value="=" ${r.operator === '=' ? 'selected' : ''}>=</option>
+                            </select>
+                        </div>
+                        <div style="${childLiStyle}">
+                            <span>Threshold</span>
+                            <input type="number" id="${valId}" style="${inputStyle}" value="${r.val !== undefined ? r.val : r.threshold}" step="0.1" onchange="window.updateMarkerRule('${stockSymbol}', ${r.index}, '${opId}', '${valId}', '${shapeId}', '${lbId}')">
+                        </div>
+                        <input type="hidden" id="${lbId}" value="">
+                        <input type="hidden" id="${shapeId}" value="arrowDown">
+                    </div>`;
+
+                }).join('');
+                
+                listDiv.innerHTML = `<div style="display:flex; flex-direction:column; gap:0;">${listHtml}</div>`;
+            }
+        });
+    } catch (err) {
+        alert('renderActiveMarkers error: ' + err.message);
+    }
+};
+window.refreshMarkers = function(stockSymbol) {
+    try {
+        const state = loadState();
+        const dataset = window.APP_PRELOADED_DATA ? window.APP_PRELOADED_DATA[stockSymbol] : null;
+        const stockCharts = (window.appChartsDict && window.appChartsDict[stockSymbol]) || [];
+        
+        if (!dataset || stockCharts.length === 0) {
+            return;
+        }
+        
+        if (!window._trendlineData) window._trendlineData = {};
+        window._trendlineData[stockSymbol] = {};
+        
+        const markersByPanel = {};
+        if (state.markers && state.markers[stockSymbol]) {
+            state.markers[stockSymbol].forEach(rule => {
+                window.LAST_OP = rule.operator;
+                window.LAST_DERIV = rule.derivId;
+                let dData = [];
+                const targetPanel = rule.originPanelId || 'price';
+                
+                if (targetPanel === 'price') {
+                    dData = dataset.data;
+                } else {
+                    const derivDataSets = dataset.derivData[targetPanel];
+                    if (!derivDataSets || derivDataSets.length === 0) return;
+                    let targetDataset = derivDataSets[0];
+                    if (rule.overrideLookback && !(rule.derivId && rule.derivId.startsWith('pivot'))) {
+                        targetDataset = derivDataSets.find(ds => ds.lookback === rule.overrideLookback) || targetDataset;
+                    }
+                    dData = targetDataset.data;
+                }
+                
+                if (rule.derivId === 'swing_trendlines') {
+                    const lookback = rule.val || 3;
+                    const tolPct = (rule.tol || 0.5) / 100.0;
+                    const maxBars = rule.maxBars || 100;
+                    const breakMode = rule.breakMode || 'close';
+                    const slopeFilter = rule.slopeFilter || 'all';
+
+                    let rawPivots = [];
+                    for (let i = lookback; i < dData.length - lookback; i++) {
+                        let hVal = targetPanel === 'price' ? dData[i].high : dData[i].value;
+                        let lVal = targetPanel === 'price' ? dData[i].low : dData[i].value;
+                        if (hVal === null || hVal === undefined || lVal === null || lVal === undefined) continue;
+                        
+                        let isHigh = true, isLow = true;
+                        for (let j = 1; j <= lookback; j++) {
+                            let compH1 = targetPanel === 'price' ? dData[i-j].high : dData[i-j].value;
+                            let compH2 = targetPanel === 'price' ? dData[i+j].high : dData[i+j].value;
+                            let compL1 = targetPanel === 'price' ? dData[i-j].low : dData[i-j].value;
+                            let compL2 = targetPanel === 'price' ? dData[i+j].low : dData[i+j].value;
+                            
+                            if (compH1 >= hVal || compH2 >= hVal) isHigh = false;
+                            if (compL1 <= lVal || compL2 <= lVal) isLow = false;
+                        }
+                        if (isHigh) rawPivots.push({ time: dData[i].time, val: hVal, type: 'H', idx: i });
+                        if (isLow) rawPivots.push({ time: dData[i].time, val: lVal, type: 'L', idx: i });
+                    }
+                    
+                    let activeLines = [];
+                    let finishedLines = [];
+                    
+                    let lastH = null, prevH = null;
+                    let lastL = null, prevL = null;
+                    
+                    let pivotIdx = 0;
+                    for (let i = 0; i < dData.length; i++) {
+                        const currentBar = dData[i];
+                        
+                        // Invalidate expired lines
+                        activeLines = activeLines.filter(line => {
+                            if (i - line.p2.idx > maxBars) {
+                                line.endIdx = i;
+                                finishedLines.push(line);
+                                return false;
+                            }
+                            return true;
+                        });
+                        
+                        while (pivotIdx < rawPivots.length && rawPivots[pivotIdx].idx <= i - lookback) {
+                            const p = rawPivots[pivotIdx];
+                            if (p.type === 'H') {
+                                if (lastH && lastH.idx !== p.idx) prevH = lastH;
+                                lastH = p;
+                                if (prevH && lastH) {
+                                    const slope = (lastH.val - prevH.val) / (lastH.idx - prevH.idx);
+                                    if (slopeFilter === 'all' || (slopeFilter === 'down' && slope < 0) || (slopeFilter === 'up' && slope > 0)) {
+                                        activeLines.push({ type: 'Resistance', p1: prevH, p2: lastH, slope, intercept: prevH.val - slope * prevH.idx, invalidated: false });
+                                    }
+                                }
+                            } else if (p.type === 'L') {
+                                if (lastL && lastL.idx !== p.idx) prevL = lastL;
+                                lastL = p;
+                                if (prevL && lastL) {
+                                    const slope = (lastL.val - prevL.val) / (lastL.idx - prevL.idx);
+                                    if (slopeFilter === 'all' || (slopeFilter === 'up' && slope > 0) || (slopeFilter === 'down' && slope < 0)) {
+                                        activeLines.push({ type: 'Support', p1: prevL, p2: lastL, slope, intercept: prevL.val - slope * prevL.idx, invalidated: false });
+                                    }
+                                }
+                            }
+                            pivotIdx++;
+                        }
+                        
+                        for (let j = activeLines.length - 1; j >= 0; j--) {
+                            const line = activeLines[j];
+                            if (i <= line.p2.idx) continue;
+                            
+                            const projectedY = line.slope * i + line.intercept;
+                            const cClose = targetPanel === 'price' ? currentBar.close : currentBar.value;
+                            const cHigh = targetPanel === 'price' ? currentBar.high : currentBar.value;
+                            const cLow = targetPanel === 'price' ? currentBar.low : currentBar.value;
+                            
+                            let isBreakout = false;
+                            if (breakMode === 'close') {
+                                if (line.type === 'Resistance' && cClose > projectedY) isBreakout = true;
+                                if (line.type === 'Support' && cClose < projectedY) isBreakout = true;
+                            } else {
+                                if (line.type === 'Resistance' && cHigh > projectedY) isBreakout = true;
+                                if (line.type === 'Support' && cLow < projectedY) isBreakout = true;
+                            }
+                            
+                            let isBounce = false;
+                            if (!isBreakout) {
+                                const diffPct = line.type === 'Resistance' ? (projectedY - cHigh)/projectedY : (cLow - projectedY)/projectedY;
+                                if (diffPct > 0 && diffPct <= tolPct) isBounce = true;
+                            }
+                            
+                            if (isBreakout && rule.operator === 'breakout') {
+                                if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
+                                markersByPanel[targetPanel].push({ time: currentBar.time, position: line.type === 'Resistance' ? 'belowBar' : 'aboveBar', color: line.type === 'Resistance' ? '#00e676' : '#ff1744', shape: line.type === 'Resistance' ? 'arrowUp' : 'arrowDown', text: 'BREAK' });
+                                line.invalidated = true;
+                                line.endIdx = i;
+                                finishedLines.push(line);
+                                activeLines.splice(j, 1);
+                                continue;
+                            }
+                            
+                            if (isBounce && rule.operator === 'bounce') {
+                                if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
+                                markersByPanel[targetPanel].push({ time: currentBar.time, position: line.type === 'Support' ? 'belowBar' : 'aboveBar', color: line.type === 'Support' ? '#00e676' : '#ff1744', shape: line.type === 'Support' ? 'arrowUp' : 'arrowDown', text: 'BOUNCE' });
+                            }
+                            
+                            // Default break invalidation even if not looking for breakouts
+                            if (isBreakout) {
+                                line.invalidated = true;
+                                line.endIdx = i;
+                                finishedLines.push(line);
+                                activeLines.splice(j, 1);
+                            }
+                        }
+                    }
+                    
+                    activeLines.forEach(line => { line.endIdx = dData.length - 1; finishedLines.push(line); });
+                    window._trendlineData[stockSymbol][targetPanel] = finishedLines;
+                } else if (rule.derivId && rule.derivId.startsWith('pivot')) {
+                    let lookback = 5;
+                    let lookahead = 5;
+                    let threshold = 0;
+                    if (rule.overrideLookback) {
+                        const parts = String(rule.overrideLookback).split(':');
+                        lookback = parseInt(parts[0]) || 5;
+                        lookahead = parseInt(parts[1]) || lookback;
+                        threshold = parseFloat(parts[2]) || 0;
+                    }
+
+                    let rawPivots = [];
+                    for (let i = lookback; i < dData.length - lookahead; i++) {
+                        let hVal = targetPanel === 'price' ? dData[i].high : dData[i].value;
+                        let lVal = targetPanel === 'price' ? dData[i].low : dData[i].value;
+                        if (rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') {
+                            hVal = targetPanel === 'price' ? dData[i].close : dData[i].value;
+                            lVal = hVal;
+                        }
+
+                        let isHigh = true;
+                        let isLow = true;
+                        for (let j = 1; j <= lookback; j++) {
+                            let compH = targetPanel === 'price' ? dData[i-j].high : dData[i-j].value;
+                            let compL = targetPanel === 'price' ? dData[i-j].low : dData[i-j].value;
+                            if (rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') {
+                                compH = targetPanel === 'price' ? dData[i-j].close : dData[i-j].value;
+                                compL = compH;
+                            }
+                            if (compH >= hVal) isHigh = false;
+                            if (compL <= lVal) isLow = false;
+                        }
+                        for (let j = 1; j <= lookahead; j++) {
+                            let compH = targetPanel === 'price' ? dData[i+j].high : dData[i+j].value;
+                            let compL = targetPanel === 'price' ? dData[i+j].low : dData[i+j].value;
+                            if (rule.derivId.includes('close') || rule.derivId === 'pivot_zigzag') {
+                                compH = targetPanel === 'price' ? dData[i+j].close : dData[i+j].value;
+                                compL = compH;
+                            }
+                            if (compH >= hVal) isHigh = false;
+                            if (compL <= lVal) isLow = false;
+                        }
+
+                        const lblH = rule.showLabels ? hVal.toFixed(2) : 'H';
+                        const lblL = rule.showLabels ? lVal.toFixed(2) : 'L';
+                        const shapeH = rule.shape === 'circle' ? 'circle' : 'arrowDown';
+                        const shapeL = rule.shape === 'circle' ? 'circle' : 'arrowUp';
+
+                        if (isHigh && (rule.operator === '>' || rule.operator === 'both')) {
+                            if (!window.DEBUG_PIVOTS) window.DEBUG_PIVOTS = 0;
+                            window.DEBUG_PIVOTS++;
+                            if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
+                            markersByPanel[targetPanel].push({ time: dData[i].time, position: 'aboveBar', color: '#ff1744', shape: shapeH, text: lblH });
+                            if (rule.drawZigZag) rawPivots.push({ time: dData[i].time, val: hVal, idx: i, type: 'H' });
+                        }
+                        if (isLow && (rule.operator === '<' || rule.operator === 'both')) {
+                            if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
+                            markersByPanel[targetPanel].push({ time: dData[i].time, position: 'belowBar', color: '#00e676', shape: shapeL, text: lblL });
+                            if (rule.drawZigZag) rawPivots.push({ time: dData[i].time, val: lVal, idx: i, type: 'L' });
+                        }
+                    }
+                    
+                    if (rawPivots.length > 0 && rule.drawZigZag) {
+                        rawPivots.sort((a, b) => a.idx - b.idx);
+                        const points = rawPivots.map(p => ({time: p.time, value: p.val}));
+                        if (!window._trendlineData[stockSymbol]) window._trendlineData[stockSymbol] = {};
+                        if (!window._trendlineData[stockSymbol][targetPanel]) window._trendlineData[stockSymbol][targetPanel] = [];
+                        window._trendlineData[stockSymbol][targetPanel].push({
+                            type: 'ZigZag',
+                            points: points
+                        });
+                    }
+                } else if (rule.derivId) {
+                    for (let i = 0; i < dData.length; i++) {
+                        const val = dData[i].value !== undefined ? dData[i].value : (targetPanel === 'price' ? dData[i].close : null);
+                        if (val === null) continue;
+                        const thresh = rule.threshold !== undefined ? rule.threshold : (rule.val !== undefined ? rule.val : 0);
+                        let matched = false;
+                        if (rule.operator === '>' && val > thresh) matched = true;
+                        if (rule.operator === '<' && val < thresh) matched = true;
+                        if (rule.operator === '=' && val === thresh) matched = true;
+                        if (matched) {
+                            if (!markersByPanel[targetPanel]) markersByPanel[targetPanel] = [];
+                            markersByPanel[targetPanel].push({ time: dData[i].time, position: rule.operator === '>' ? 'aboveBar' : 'belowBar', color: rule.operator === '>' ? '#ff1744' : '#00e676', shape: rule.shape || 'arrowDown' });
                         }
                     }
                 }
-            }
-            processed++;
-            countSpan.textContent = processed;
-        });
-        await Promise.all(promises);
-    }
-    
-    progressDiv.style.display = 'none';
-    document.getElementById('screener-results-count').textContent = lastScreenerResults.length;
-    
-    if (lastScreenerResults.length > 0) {
-        document.getElementById('btn-load-screener-panels').style.display = 'inline-block';
-        lastScreenerResults.sort((a, b) => op === '>' ? b.value - a.value : a.value - b.value); // sort best matches first
+            });
+        }
         
-        tbody.innerHTML = lastScreenerResults.map(r => `
-            <tr style="border-bottom:1px solid var(--border-color);">
-                <td style="padding:12px; font-weight:bold;">${r.symbol}</td>
-                <td style="padding:12px;">${r.name}</td>
-                <td style="padding:12px; color:var(--accent);">${r.value.toFixed(4)}</td>
-                <td style="padding:12px;">
-                    <button class="drawer-btn" style="padding:4px 8px;" onclick="window.addScreenerStockToChart('${r.symbol}')">+ Add to Charts</button>
-                </td>
-            </tr>
-        `).join('');
-    } else {
-        document.getElementById('btn-load-screener-panels').style.display = 'none';
-        tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center;">No stocks matched the criteria.</td></tr>';
-    }
-}
 
-window.addScreenerStockToChart = function(symbol) {
-    const state = gatherStateFromUI();
-    if (!state.stocks.includes(symbol)) {
-        state.stocks.push(symbol);
-        saveState(state);
-        renderCharts(state);
-    }
-    switchAppMode('charting');
-};
-
-function loadScreenerPanels() {
-    if (lastScreenerResults.length === 0) return;
-    const state = gatherStateFromUI();
-    state.stocks = lastScreenerResults.map(r => r.symbol);
-    saveState(state);
-    renderCharts(state);
-    switchAppMode('charting');
-}
-
-
-// --- PROFILE STUDIO LOGIC ---
-let profileCharts = [];
-
-function renderProfileBlock(symbol, blockData, index) {
-    const gallery = document.getElementById('profile-gallery');
-    
-    // Math
-    const logPriceSeries = [];
-    const rocSeries = [];
-    const stdSeries = [];
-    const stderrSeries = [];
-    const rocWindow = 5;
-    const rocValues = [];
-    
-    let highest = -Infinity;
-    let lowest = Infinity;
-    let reversals = 0;
-    
-    for (let i = 0; i < blockData.length; i++) {
-        const c = blockData[i].close;
-        if (blockData[i].high > highest) highest = blockData[i].high;
-        if (blockData[i].low < lowest) lowest = blockData[i].low;
-        
-        logPriceSeries.push({ time: blockData[i].time, value: Math.log(c) });
-        
-        if (i > 0) {
-            const roc = Math.log(c) - Math.log(blockData[i-1].close);
-            rocValues.push(roc);
-            rocSeries.push({ time: blockData[i].time, value: roc });
-            
-            const dirNow = c > blockData[i-1].close ? 1 : -1;
-            if (i > 1) {
-                const dirPrev = blockData[i-1].close > blockData[i-2].close ? 1 : -1;
-                if (dirNow !== dirPrev) reversals++;
-            }
+        let alertMsg = 'Markers collected: ';
+        Object.keys(markersByPanel).forEach(p => alertMsg += p + '=' + markersByPanel[p].length + ', ');
+        console.log('REFRESH MARKERS for ' + stockSymbol + ': ', alertMsg);
+        if (state.markers && state.markers[stockSymbol]) {
+            console.log('Active rules for ' + stockSymbol + ':', JSON.stringify(state.markers[stockSymbol]));
         } else {
-            rocValues.push(0);
+            console.log('No rules found for ' + stockSymbol);
         }
         
-        if (i >= rocWindow) {
-            const window = rocValues.slice(-rocWindow);
-            const mean = window.reduce((a,b) => a+b, 0) / rocWindow;
-            const variance = window.reduce((a,b) => a + Math.pow(b - mean, 2), 0) / rocWindow;
-            const std = Math.sqrt(variance);
-            stdSeries.push({ time: blockData[i].time, value: std });
-            stderrSeries.push({ time: blockData[i].time, value: std / Math.sqrt(rocWindow) });
-        }
-    }
-    
-    const startPrice = blockData[0].close;
-    const endPrice = blockData[blockData.length - 1].close;
-    const outcome = ((endPrice - startPrice) / startPrice) * 100;
-    const amplitude = ((highest - lowest) / lowest) * 100;
-    
-    // HTML Wrapper for the block
-    const wrapper = document.createElement('ul');
-    wrapper.className = 'stock-card';
-    wrapper.style.marginBottom = '24px';
-    
-    const details = document.createElement('details');
-    details.open = true;
-    wrapper.appendChild(details);
-    
-    const header = document.createElement('summary');
-    header.className = 'stock-header';
-    header.innerHTML = `
-        <div style="display:flex; align-items:center;">
-            <span class="stock-title">Block #${index}</span>
-            <span style="background:var(--accent); color:#fff; border-radius:4px; padding:2px 6px; font-size:11px; margin-left:8px;">${symbol}</span>
-            <span style="font-size:12px; font-weight:normal; color:var(--text-muted); margin-left:12px;">${blockData[0].time} to ${blockData[blockData.length-1].time}</span>
-        </div>
-        <div style="display:flex; gap:15px; font-size:12px; font-weight:bold; margin-right:10px;">
-            <div style="color: ${outcome >= 0 ? 'var(--up-color)' : 'var(--down-color)'}">Outcome: ${outcome.toFixed(2)}%</div>
-            <div style="color:var(--text-main)">Amp: ${amplitude.toFixed(2)}%</div>
-            <div style="color:var(--text-main)">Freq: ${reversals}</div>
-        </div>
-    `;
-    details.appendChild(header);
-    
-    // Main UI list container for collapsible panels
-    const listContainer = document.createElement('div'); // In main charts they append li directly to details, but we will append our li's to details
-    gallery.appendChild(wrapper);
-    
-    const chartConfigs = [
-        { data: logPriceSeries, color: '#2962FF', title: 'Log Price' },
-        { data: rocSeries, color: '#E91E63', title: 'ROC (Log Returns)' },
-        { data: stdSeries, color: '#FF9800', title: 'ROC Std Dev (5d)' },
-        { data: stderrSeries, color: '#4CAF50', title: 'ROC Std Error (5d)' }
-    ];
-    
-    let chartInstances = [];
-    
-    chartConfigs.forEach((cfg, i) => {
-        const li = document.createElement('li');
-        li.className = 'chart-panel deriv-panel';
+
+
+        const allPanelsToUpdate = new Set();
+        stockCharts.forEach(c => allPanelsToUpdate.add(c.isPrice ? 'price' : c.panelId));
         
-        li.innerHTML = `
-            <header class="panel-header">
-                <div class="title-and-legend">
-                    <span class="panel-title">${cfg.title}</span>
-                </div>
-                <div class="panel-controls" style="position: relative;">
-                    <button class="btn-icon profile-panel-toggle" title="Minimize">_</button>
-                    <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">□</button>
-                </div>
-            </header>
-            <div class="chart-container" style="height:150px; position:relative; width:100%;"></div>
-        `;
-        details.appendChild(li);
-        
-        const toggleBtn = li.querySelector('.profile-panel-toggle');
-        toggleBtn.addEventListener('click', () => {
-            li.classList.toggle('minimized');
-            if (li.classList.contains('minimized')) {
-                toggleBtn.textContent = '□';
+        allPanelsToUpdate.forEach(panelId => {
+            let targetSeries = null;
+            if (panelId === 'price') {
+                const chartObj = stockCharts.find(c => c.isPrice);
+                if (chartObj) targetSeries = chartObj.series;
             } else {
-                toggleBtn.textContent = '_';
-                window.dispatchEvent(new Event('resize'));
-            }
-        });
-        
-        const cdiv = li.querySelector('.chart-container');
-        const chart = LightweightCharts.createChart(cdiv, {
-            layout: { background: { color: 'transparent' }, textColor: '#d1d4dc' },
-            grid: { vertLines: { color: 'rgba(42, 46, 57, 0.2)' }, horzLines: { color: 'rgba(42, 46, 57, 0.2)' } },
-            timeScale: { visible: false }
-        });
-        const lineSeries = chart.addSeries(LightweightCharts.LineSeries, { color: cfg.color, lineWidth: 2, crosshairMarkerVisible: false, priceLineVisible: false });
-        lineSeries.setData(cfg.data);
-        chart.timeScale().fitContent();
-        profileCharts.push(chart);
-        chartInstances.push(chart);
-    });
-    
-    // Sync crosshairs and scrolling for these 4 charts
-    chartInstances.forEach(sourceChart => {
-        sourceChart.timeScale().subscribeVisibleTimeRangeChange(range => {
-            chartInstances.forEach(targetChart => {
-                if (targetChart !== sourceChart) {
-                    targetChart.timeScale().setVisibleRange(range);
+                const chartObj = stockCharts.find(c => c.panelId === panelId);
+                if (chartObj && chartObj.seriesGroup && chartObj.seriesGroup.length > 0) {
+                    targetSeries = chartObj.seriesGroup[0].series;
                 }
-            });
-        });
-        
-        sourceChart.subscribeCrosshairMove(param => {
-            chartInstances.forEach(targetChart => {
-                if (targetChart !== sourceChart) {
-                    if (param.time) {
-                        targetChart.setCrosshairPosition(param.price, param.time, targetChart.series()[0]);
-                    } else {
-                        targetChart.clearCrosshairPosition();
+            }
+            
+            if (targetSeries) {
+                const markers = markersByPanel[panelId] || [];
+                markers.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+                
+                const uniqueMarkers = {};
+                markers.forEach(m => { uniqueMarkers[m.time] = m; });
+                const uniqueMarkersArray = Object.values(uniqueMarkers);
+                if (dataset && dataset.data) {
+                    const timeToIndex = {};
+                    dataset.data.forEach((d, idx) => timeToIndex[d.time] = idx);
+                    uniqueMarkersArray.sort((a, b) => (timeToIndex[a.time] || 0) - (timeToIndex[b.time] || 0));
+                }
+                
+                try {
+                    if (typeof LightweightCharts.createSeriesMarkers !== 'undefined') {
+                        LightweightCharts.createSeriesMarkers(targetSeries, uniqueMarkersArray);
+                    } else if (targetSeries.setMarkers) {
+                        if (panelId === 'price' && dataset.data && dataset.data.length > 50) {
+                            uniqueMarkersArray.push({
+                                time: dataset.data[dataset.data.length - 10].time,
+                                position: 'aboveBar',
+                                color: '#ff00ff',
+                                shape: 'arrowDown',
+                                text: 'H'
+                            });
+                        }
+                        targetSeries.setMarkers(uniqueMarkersArray);
+                        if (panelId === 'price' && uniqueMarkersArray.length > 0) {
+                            // alert('Set ' + uniqueMarkersArray.length + ' markers on price!');
+                        }
+                        
+                        uniqueMarkersArray.forEach(m => {
+                            if (m.drawLine && m.val !== undefined) {
+                                targetSeries.createPriceLine({
+                                    price: m.val,
+                                    color: m.color,
+                                    lineWidth: 1,
+                                    lineStyle: 2,
+                                    axisLabelVisible: false,
+                                });
+                            }
+                        });
                     }
+                    
+                    const chartObj = stockCharts.find(c => c.panelId === panelId || (panelId === 'price' && c.isPrice));
+                    if (chartObj && chartObj.chart) {
+                        if (chartObj._dynamicTrendlines) {
+                            chartObj._dynamicTrendlines.forEach(s => chartObj.chart.removeSeries(s));
+                        }
+                        chartObj._dynamicTrendlines = [];
+                        
+                        if (window._trendlineData && window._trendlineData[stockSymbol] && window._trendlineData[stockSymbol][panelId]) {
+                            const tLines = window._trendlineData[stockSymbol][panelId];
+                            tLines.forEach(line => {
+                                const lSeries = chartObj.chart.addSeries(LightweightCharts.LineSeries, {
+                                    color: line.type === 'Resistance' ? 'rgba(255, 0, 0, 0.7)' : 'rgba(0, 255, 0, 0.7)',
+                                    lineWidth: 2,
+                                    lineStyle: line.invalidated ? 2 : 0,
+                                    crosshairMarkerVisible: false,
+                                    priceLineVisible: false,
+                                    autoscaleInfoProvider: () => null
+                                });
+                                
+                                const lineData = [];
+                                let dData = dataset.data;
+                                if (panelId !== 'price' && dataset.derivData[panelId]) {
+                                    dData = dataset.derivData[panelId][0].data;
+                                }
+                                for (let i = line.p1.idx; i <= line.endIdx; i++) {
+                                    lineData.push({ time: dData[i].time, value: line.slope * i + line.intercept });
+                                }
+                                if (lineData.length > 0) lSeries.setData(lineData);
+                                chartObj._dynamicTrendlines.push(lSeries);
+                            });
+                        }
+                    }
+                } catch (err) {
+                    console.error(`Panel [${panelId}] ERROR: ${err.message}`);
                 }
-            });
-        });
-    });
-}
-
-// --- PROFILE STUDIO BLOCK EXTRACTION ---
-async function extractProfileBlocks() {
-    const historyDays = parseInt(document.getElementById('profile-history')?.value) || 252;
-    const blockSize = parseInt(document.getElementById('profile-block-size')?.value) || 42;
-    const minBlocks = parseInt(document.getElementById('profile-min-blocks')?.value) || 1;
-    const maxBlocks = parseInt(document.getElementById('profile-max-blocks')?.value) || 10;
-    
-    const checkedBoxes = Array.from(document.querySelectorAll('#dropdown-tickers input:checked')).map(el => el.value);
-    const symbols = checkedBoxes.length > 0 ? checkedBoxes : ['DIXON', 'KPITTECH', 'POLYCAB'];
-    
-    window.VIRTUAL_BLOCKS = {};
-    const virtualTickers = [];
-    let totalBlocks = 0;
-    
-    for (const symbol of symbols) {
-        try {
-            if (totalBlocks >= maxBlocks) break; // Global block limit
-            
-            const dailyData = await fetchRawData(symbol);
-            
-            const historyStart = Math.max(0, dailyData.length - historyDays);
-            const recentData = dailyData.slice(historyStart);
-            let symbolBlocks = 0;
-            
-            for (let i = recentData.length; i >= blockSize && totalBlocks < maxBlocks; i -= blockSize) {
-                const blockSlice = recentData.slice(i - blockSize, i);
-                if (blockSlice.length === 0) continue;
-                
-                symbolBlocks++;
-                totalBlocks++;
-                const blockId = `${symbol}_BLK_${symbolBlocks}`;
-                
-                window.VIRTUAL_BLOCKS[blockId] = {
-                    symbol: symbol,
-                    fullData: dailyData,
-                    startTime: blockSlice[0].time,
-                    endTime: blockSlice[blockSlice.length - 1].time
-                };
-                virtualTickers.push(blockId);
             }
-        } catch (e) {
-            console.error(`Error fetching ${symbol}`, e);
-        }
+        });
+    } catch (globalErr) {
+        console.error('refreshMarkers global error:', globalErr);
     }
-    
-    const profileState = {
-        historyDays: historyDays,
-        blockSize: blockSize,
-        minBlocks: minBlocks,
-        maxBlocks: maxBlocks,
-        stocks: virtualTickers,
-        timeframes: {},
-        lookbacks: {},
-        plots: {},
-        overlays: {},
-        markers: {},
-        panels: [
-            { instanceId: 'profile_direction', derivId: 'profile_direction' },
-            { instanceId: 'profile_amplitude', derivId: 'profile_amplitude' },
-            { instanceId: 'profile_rhythm', derivId: 'profile_rhythm' },
-            { instanceId: 'profile_regularity', derivId: 'profile_regularity' }
-        ]
-    };
-    
-    virtualTickers.forEach(v => {
-        profileState.timeframes[v] = 'daily';
-        profileState.plots[v] = 'line';
-        profileState.lookbacks[v] = {
-            'profile_direction': [20],
-            'profile_amplitude': [20],
-            'profile_rhythm': [20],
-            'profile_regularity': [20]
-        };
-    });
-    
-    sessionStorage.setItem('PROFILE_STATE', JSON.stringify(profileState));
-    await renderCharts(profileState);
-}
-
-window.extractProfileBlocks = extractProfileBlocks;
+};

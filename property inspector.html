@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chartbook · Panel inspector (light theme)</title>
+  <style>
+    /* ------------------------------------------------------------
+       RESET & GLOBAL
+       ------------------------------------------------------------ */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f2f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      font-size: 14px;
+      color: #1e293b;
+      padding: 16px;
+    }
+
+    /* ------------------------------------------------------------
+       MAIN INSPECTOR PANEL (light theme, photoshop‑like)
+       ------------------------------------------------------------ */
+    .inspector {
+      max-width: 360px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.02);
+      border: 1px solid #e9eef3;
+      overflow: hidden;
+      transition: all 0.1s ease;
+    }
+
+    /* header with panel name (chartbook context) */
+    .inspector__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #fafcff;
+      border-bottom: 1px solid #e9eef3;
+    }
+
+    .inspector__header h2 {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #5e6f8b;
+      margin: 0;
+    }
+
+    .inspector__header .badge {
+      background: #e1e8f0;
+      color: #2c3e50;
+      border-radius: 100px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+
+    /* ------------------------------------------------------------
+       TREE – photoshop layer style (indent, collapsible)
+       ------------------------------------------------------------ */
+    .tree {
+      padding: 10px 0 16px 0;
+      background: #ffffff;
+    }
+
+    /* each node container – can be a branch or leaf */
+    .tree-node {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* the row that holds toggle + icon + label + optional actions */
+    .tree-row {
+      display: flex;
+      align-items: center;
+      padding: 6px 12px 6px 8px;
+      min-height: 34px;
+      border-radius: 8px;
+      margin: 0 8px 1px 8px;
+      cursor: default;
+      background: transparent;
+      transition: background 0.12s ease;
+      /* subtle active/hover – photoshop-like highlight */
+    }
+
+    .tree-row:hover {
+      background: #f4f7fc;
+    }
+
+    /* indentation for nested rows – applied via margin-left */
+    .tree-row[data-depth="0"] {
+      margin-left: 8px;
+    }
+
+    .tree-row[data-depth="1"] {
+      margin-left: 28px;
+    }
+
+    .tree-row[data-depth="2"] {
+      margin-left: 48px;
+    }
+
+    .tree-row[data-depth="3"] {
+      margin-left: 68px;
+    }
+
+    .tree-row[data-depth="4"] {
+      margin-left: 88px;
+    }
+
+    /* the collapse/expand toggle (triangle) */
+    .tree-toggle {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      margin-right: 6px;
+      cursor: pointer;
+      color: #5e6f8b;
+      flex-shrink: 0;
+      transition: background 0.1s ease, transform 0.1s ease;
+      font-size: 12px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .tree-toggle:hover {
+      background: #d9e2ec;
+      color: #1e293b;
+    }
+
+    .tree-toggle[aria-expanded="true"] .chevron {
+      transform: rotate(90deg);
+    }
+
+    .tree-toggle .chevron {
+      display: inline-block;
+      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* visual icon (layer / group) */
+    .tree-icon {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 8px;
+      border-radius: 6px;
+      background: #eef2f7;
+      color: #3b4e6b;
+      font-size: 13px;
+      flex-shrink: 0;
+      transition: background 0.1s ease;
+    }
+
+    /* label */
+    .tree-label {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 500;
+      color: #1e2b3c;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.01em;
+    }
+
+    /* right side meta / eye icon / lock etc (photoshop flavour) */
+    .tree-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 8px;
+      opacity: 0.65;
+      transition: opacity 0.1s ease;
+      color: #5e6f8b;
+    }
+
+    .tree-row:hover .tree-actions {
+      opacity: 1;
+    }
+
+    .tree-actions span {
+      font-size: 14px;
+      line-height: 1;
+      cursor: default;
+      width: 20px;
+      text-align: center;
+    }
+
+    /* ------------------------------------------------------------
+       CHILDREN CONTAINER – hidden/shown via hidden attribute
+       ------------------------------------------------------------ */
+    .tree-children {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .tree-children[hidden] {
+      display: none;
+    }
+
+    /* ------------------------------------------------------------
+       LAYER TYPE VARIATIONS – icons / subtle colour hints
+       ------------------------------------------------------------ */
+    .tree-node[data-type="panel"]>.tree-row .tree-icon {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .tree-node[data-type="group"]>.tree-row .tree-icon {
+      background: #e6e9f0;
+      color: #334155;
+    }
+
+    .tree-node[data-type="plot"]>.tree-row .tree-icon {
+      background: #d1fae5;
+      color: #047857;
+    }
+
+    .tree-node[data-type="overlay"]>.tree-row .tree-icon {
+      background: #fed7aa;
+      color: #b45309;
+    }
+
+    /* special eye/visibility icon for plot/overlay */
+    .tree-actions .visibility {
+      font-size: 13px;
+      color: #6b7c99;
+    }
+
+    /* ------------------------------------------------------------
+       DEMO HEADER & MISC
+       ------------------------------------------------------------ */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* small separator inside inspector (like photoshop's divider) */
+    .inspector__footer {
+      border-top: 1px solid #e9eef3;
+      padding: 8px 16px;
+      background: #fafcff;
+      display: flex;
+      justify-content: flex-end;
+      font-size: 11px;
+      color: #7c8ca0;
+      letter-spacing: 0.01em;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Chartbook panel inspector – photoshop layer tree, light theme -->
+  <aside class="inspector" aria-label="Panel properties inspector">
+    <!-- Header: shows context (chartbook / panel) -->
+    <header class="inspector__header">
+      <h2>Panel · Ticker name</h2>
+      <span class="badge">chartbook</span>
+    </header>
+
+    <!-- Tree: collapsible layers (photoshop style) -->
+    <nav class="tree" aria-label="Layer tree">
+      <!-- ROOT NODE: panel (group) – contains all layers -->
+      <div class="tree-node" data-type="panel">
+        <!-- Row for the root panel itself (depth 0) -->
+        <div class="tree-row" data-depth="0">
+          <!-- toggle: expandable because it has children -->
+          <button class="tree-toggle" aria-expanded="true" aria-controls="panel-children">
+            <span class="chevron">▶</span>
+          </button>
+          <span class="tree-icon" aria-hidden="true">📊</span>
+          <span class="tree-label">Price Panel</span>
+          <span class="tree-actions">
+            <span title="Panel visibility" aria-hidden="true">👁️</span>
+            <span title="Lock panel" aria-hidden="true">🔒</span>
+          </span>
+        </div>
+
+        <!-- Children container (layers inside the panel) -->
+        <div class="tree-children" id="panel-children">
+          <!-- 1. Group: Axis & Grid (collapsible) -->
+          <div class="tree-node" data-type="group">
+            <div class="tree-row" data-depth="1">
+              <button class="tree-toggle" aria-expanded="true" aria-controls="axis-grid-children">
+                <span class="chevron">▶</span>
+              </button>
+              <span class="tree-icon" aria-hidden="true">📁</span>
+              <span class="tree-label">Axes &amp; Grid</span>
+              <span class="tree-actions">
+                <span title="Group visibility" aria-hidden="true">👁️</span>
+              </span>
+            </div>
+
+            <div class="tree-children" id="axis-grid-children">
+              <!-- X Axis (leaf) -->
+              <div class="tree-node" data-type="plot">
+                <div class="tree-row" data-depth="2">
+                  <!-- no toggle because leaf -->
+                  <span class="tree-toggle" style="visibility: hidden;" aria-hidden="true">▶</span>
+                  <span class="tree-icon" aria-hidden="true">📏</span>
+                  <span class="tree-label">X Axis (time)</span>
+                  <span class="tree-actions">
+                    <span class="visibility" title="Toggle visibility">👁️</span>
+                  </span>
+                </div>
+              </div>
+              <!-- Y Axis (leaf) -->
+              <div class="tree-node" data-type="plot">
+                <div class="tree-row" data-depth="2">
+                  <span class="tree-toggle" style="visibility: hidden;" aria-hidden="true">▶</span>
+                  <span class="tree-icon" aria-hidden="true">📏</span>
+                  <span class="tree-label">Y Axis (revenue)</span>
+                  <span class="tree-actions">
+                    <span class="visibility" title="Toggle visibility">👁️</span>
+                  </span>
+                </div>
+              </div>
+              <!-- Grid lines (leaf) -->
+              <div class="tree-node" data-type="overlay">
+                <div class="tree-row" data-depth="2">
+                  <span class="tree-toggle" style="visibility: hidden;" aria-hidden="true">▶</span>
+                  <span class="tree-icon" aria-hidden="true">▦</span>
+                  <span class="tree-label">Grid lines</span>
+                  <span class="tree-actions">
+                    <span class="visibility" title="Toggle visibility">👁️</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Group: Plots (collapsible) -->
+          <div class="tree-node" data-type="group">
+            <div class="tree-row" data-depth="1">
+              <button class="tree-toggle" aria-expanded="true" aria-controls="plots-children">
+                <span class="chevron">▶</span>
+              </button>
+              <span class="tree-icon" aria-hidden="true">📁</span>
+              <span class="tree-label">Plots</span>
+              <span class="tree-actions">
+                <span title="Group visibility" aria-hidden="true">👁️</span>
+              </span>
+            </div>
+
+            <div class="tree-children" id="plots-children">
+              <!-- Bar plot (leaf) -->
+              <div class="tree-node" data-type="plot">
+                <div class="tree-row" data-depth="2">
+                  <span class="tree-toggle" style="visibility: hidden;" aria-hidden="true">▶</span>
+                  <span class="tree-icon" aria-hidden="true">📊</span>
+                  <span class="tree-label">Bar · Revenue</span>
+                  <span class="tree-actions">
+                    <span class="visibility" title="Toggle visibility">👁️</span>
+                  </span>
+                </div>
+              </div>
+              <!-- Line plot (leaf) -->
+              <div class="tree-node" data-type="plot">
+                <div class="tree-row" data-depth="2">
+                  <span class="tree-toggle" style="visibility: hidden;" aria-hidden="true">▶</span>
+                  <span class="tree-icon" aria-hidden="true">📈</span>
+                  <span class="tree-label">Line · Trend</span>
+                  <span class="tree-actions">
+                    <span class="visibility" title="Toggle visibility">👁️</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Group: Overlays (collapsible) -->
+          <div class="tree-node" data-type="group">
+            <div class="tree-row" data-depth="1">
+              <button class="tree-toggle" aria-expanded="true" aria-controls="overlays-children">
+                <span class="chevron">▶</span>
+              </button>
+              <span class="tree-icon" aria-hidden="true">📁</span>
+              <span class="tree-label">Overlays</span>
+              <span class="tree-actions">
+                <span title="Group visibility" aria-hidden="true">👁️</span>
+              </span>
+            </div>
+
+            <div class="tree-children" id="overlays-children">
+              <!-- Threshold line (overlay leaf) -->
+              <div class="tree-node" data-type="overlay">
+                <div class="tree-row" data-depth="2">
+                  <span class="tree-toggle" style="visibility: hidden;" aria-hidden="true">▶</span>
+                  <span class="tree-icon" aria-hidden="true">⚡</span>
+                  <span class="tree-label">Threshold line</span>
+                  <span class="tree-actions">
+                    <span class="visibility" title="Toggle visibility">👁️</span>
+                  </span>
+                </div>
+              </div>
+              <!-- Annotation (leaf) -->
+              <div class="tree-node" data-type="overlay">
+                <div class="tree-row" data-depth="2">
+                  <span class="tree-toggle" style="visibility: hidden;" aria-hidden="true">▶</span>
+                  <span class="tree-icon" aria-hidden="true">💬</span>
+                  <span class="tree-label">Annotation (Q3 peak)</span>
+                  <span class="tree-actions">
+                    <span class="visibility" title="Toggle visibility">👁️</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- subtle footer for style (like photoshop info) -->
+    <div class="inspector__footer">
+      <span>3 groups · 7 layers</span>
+    </div>
+  </aside>
+
+  <!-- tiny script to handle toggle (demo, without external deps) -->
+  <script>
+    (function () {
+      // Attach listeners to all toggle buttons inside the tree
+      const toggles = document.querySelectorAll('.tree-toggle[aria-controls]');
+
+      toggles.forEach(toggle => {
+        toggle.addEventListener('click', (e) => {
+          e.preventDefault(); // prevent any accidental navigation
+
+          const expanded = toggle.getAttribute('aria-expanded') === 'true';
+          const targetId = toggle.getAttribute('aria-controls');
+          const targetContainer = document.getElementById(targetId);
+
+          if (!targetContainer) return;
+
+          // Toggle visibility and aria state
+          if (expanded) {
+            targetContainer.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+          } else {
+            targetContainer.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+
+      // Optional: initially set all hidden attributes to false (except any that might start collapsed)
+      // For this demo all children are visible (expanded) on load.
+      // But we set hidden attribute where needed (none by default) – ensure containers have hidden=false
+      // Actually we can ensure that hidden attribute is removed for all expanded on page load.
+      // (we already have aria-expanded="true" on toggles, and children without hidden attribute = visible)
+      // Just for robustness:
+      document.querySelectorAll('.tree-children').forEach(container => {
+        if (!container.hasAttribute('hidden')) {
+          container.hidden = false;
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>

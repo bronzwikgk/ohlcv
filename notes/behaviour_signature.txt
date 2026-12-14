@@ -5,9 +5,8 @@
         - Derivatives
             - Normalized Slope (Direction + Speed)
             - R-Squared (Trend Cleanliness / Choppiness)
-            - Normalized Standard Deviation of Residuals (Noise Size / Stop-Loss Width)
-            - t-Statistic of the Slope (Trend Reliability / Is it luck?)            
-            
+            - Normalized Standard Deviation of Residuals (Noise Size / Stop-Loss Width) 
+    - identify, 
     - Strength
         - low
         - medium
@@ -21,7 +20,6 @@
         - Magnitude of trend:
         - Standard Deviation:
         - Trend vs chop: R2
-        - Trend Reliability: T-stat
         - Trend Stability: Rolling change of in Slope.
         - Noise Size : Std of Residual.
     - Strucitre

@@ -492,6 +492,25 @@ generateSeries('rsi', [14], (lb, instanceId) => {
         });
     });
 
+    generateSeries('roc_std_pct', [10, 20, 60], (lb) => {
+        // At each bar, collect the last lb raw % ROC(lb) values and take their std dev.
+        // Requires 2*lb bars of history minimum.
+        return prices.map((p, i) => {
+            if (i < lb * 2 - 1) return { time: timeKeys[i], value: null };
+            const rocValues = [];
+            for (let j = i - lb + 1; j <= i; j++) {
+                if (j >= lb) {
+                    const roc = ((prices[j] - prices[j - lb]) / prices[j - lb]) * 100;
+                    rocValues.push(roc);
+                }
+            }
+            if (rocValues.length === 0) return { time: timeKeys[i], value: null };
+            const mean = rocValues.reduce((a, b) => a + b, 0) / rocValues.length;
+            const variance = rocValues.reduce((a, v) => a + Math.pow(v - mean, 2), 0) / rocValues.length;
+            return { time: timeKeys[i], value: Math.sqrt(variance) };
+        });
+    });
+
     const pivot_high = (lb, instanceId) => {
         let lookback = lb;
         let lookahead = lb;

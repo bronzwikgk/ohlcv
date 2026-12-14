@@ -1,0 +1,100 @@
+<li class="chart-panel price-panel">
+                    <header class="panel-header">
+                        <div class="title-and-legend">
+                            <span class="panel-title">Price Action</span>
+                            <span class="chart-legend" id="legend-${stockSymbol}-price"></span>
+                        </div>
+                        <div class="panel-controls" style="position: relative;">
+                            <button class="btn-icon" title="Colors" onclick="window.toggleColorMenu(this, '${stockSymbol}', 'price')">≡ƒÄ¿</button>
+                            <button class="btn-icon" title="Settings" onclick="this.closest('.chart-panel').querySelector('.panel-inspector-layer').classList.toggle('hidden')">ΓÜÖ∩╕Å</button>
+                            <button class="btn-icon" title="Minimize" onclick="this.closest('li').classList.toggle('minimized')">_</button>
+                            <button class="btn-icon" title="Maximize" onclick="this.closest('li').classList.toggle('maximized')">Γûí</button>
+                            <button class="btn-icon danger" title="Close" onclick="window.removePanel(this)">Γ£ò</button>
+                        </div>
+                    
+                    </header>
+                    <div class="panel-inspector-layer hidden" style="background:var(--bg-surface); padding:8px 12px; border-bottom:1px solid var(--border-color); display:flex; flex-wrap:wrap; gap:12px;">
+                            
+                            <div class="inspector-group">
+                                <label class="inspector-label">Timeframe:</label>
+                                <select class="inspector-input timeframe-input" data-stock="${stockSymbol}">
+                                    <option value="daily" ${tf === 'daily' ? 'selected' : ''}>Daily</option>
+                                    <option value="weekly" ${tf === 'weekly' ? 'selected' : ''}>Weekly</option>
+                                    <option value="monthly" ${tf === 'monthly' ? 'selected' : ''}>Monthly</option>
+                                </select>
+                            </div>
+                            
+                            <div class="inspector-group">
+                                <label class="inspector-label">Plot:</label>
+                                <select id="select-plot-${stockSymbol}" class="inspector-input plot-input" data-stock="${stockSymbol}">
+                                    <option value="candle" ${(!state.plots || state.plots[stockSymbol] !== 'line') ? 'selected' : ''}>Candlestick</option>
+                                    <option value="line" ${(state.plots && state.plots[stockSymbol] === 'line') ? 'selected' : ''}>Line Chart</option>
+                                </select>
+                            </div>
+                            
+                            <div class="inspector-group">
+                                <details class="overlay-dropdown" style="position: relative;">
+                                    <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Overlays Γû╝</summary>
+                                    <div class="dropdown-menu" style="padding: 12px; width: 220px; z-index: 200;">
+                                        ${['sma', 'wma', 'linreg'].map(type => {
+                                            const colors = { sma: '#fbc02d', wma: '#ff5252', linreg: '#448aff' };
+                                            const names = { sma: 'SMA', wma: 'WMA', linreg: 'LinReg' };
+                                            const existing = (state.overlays && state.overlays[stockSymbol] && state.overlays[stockSymbol]['price']) 
+                                                ? state.overlays[stockSymbol]['price'].find(o => o.type === type) 
+                                                : null;
+                                            
+                                            const isChecked = existing ? 'checked' : '';
+                                            const val = existing ? existing.period : '';
+                                            const isDisabled = existing ? '' : 'disabled';
+                                            const opacity = existing ? '1' : '0.5';
+                                            
+                                            return `
+                                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                                                <label style="display:flex; align-items:center;"><input type="checkbox" class="overlay-checkbox" value="${type}" onchange="window.toggleOverlayInput(this)" ${isChecked}> <span style="margin-left:4px;">${names[type]}</span></label>
+                                                <div style="display:flex; align-items:center; opacity:${opacity}; transition: opacity 0.2s;" class="overlay-period-container">
+                                                    <input type="color" class="overlay-color-picker" value="${existing && existing.color ? existing.color : colors[type]}" style="width:20px; height:20px; padding:0; border:none; margin-right:4px;" oninput="window.updateOverlayFromDropdown(this)" onchange="window.updateOverlayFromDropdown(this)" ${isDisabled}>
+                                                    <input type="text" class="inspector-input overlay-period-input" data-stock="${stockSymbol}" data-panel="price" data-type="${type}" value="${val}" placeholder="20, 50" style="width: 80px;" onchange="window.updateOverlayFromDropdown(this)" ${isDisabled}>
+                                                </div>
+                                            </div>`;
+                                        }).join('')}
+                                    </div>
+                                </details>
+                            </div>
+                            
+                            <div class="inspector-group">
+                                <details class="overlay-dropdown" style="position: relative; margin-left: 8px;">
+                                    <summary class="inspector-input" style="cursor: pointer; user-select: none; border-radius: 4px; padding: 2px 6px;">Markers Γû╝</summary>
+                                    <div class="dropdown-menu" style="padding: 12px; width: 280px; z-index: 200;">
+                                        <div style="font-size:10px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">ADD MARKER TO PRICE CHART</div>
+                                        <div style="margin-bottom: 8px;">
+                                            <select class="inspector-input" style="width: 100%;" onchange="window.applyMarkerTemplate(this, '${stockSymbol}', 'price')">
+                                                <option value="">-- Quick Templates --</option>
+                                                <option value='{"op":">","val":0,"shape":"arrowDown","overrideDerivId":"pivot_zigzag", "overrideLookback": "1:1:0"}'>ZigZag Structure (1:1)</option>
+                                            </select>
+                                        </div>
+                                        <div style="display: flex; gap: 4px; margin-bottom: 8px;">
+                                            <select class="inspector-input marker-operator" id="marker-op-${stockSymbol}-price" style="width: 45px;"><option value=">">&gt;</option><option value="<">&lt;</option></select>
+                                            <input type="text" class="inspector-input marker-threshold" id="marker-val-${stockSymbol}-price" placeholder="Price" style="width: 60px;">
+                                            <select class="inspector-input marker-shape" id="marker-shape-${stockSymbol}-price" style="width: 80px;">
+                                                <option value="arrowUp">Up Arrow</option>
+                                                <option value="arrowDown">Down Arrow</option>
+                                            </select>
+                                            <button onclick="window.addMarkerRule('${stockSymbol}', 'price')" class="btn" style="padding: 2px 8px;">Add</button>
+                                            <button onclick="window.clearMarkers('${stockSymbol}', 'price')" class="btn danger" style="padding: 2px 8px; margin-left: 4px;">Clear</button>
+                                        </div>
+                                        <div style="font-size:10px; margin-top:12px; margin-bottom:8px; color:var(--text-muted); font-weight:bold;">CUSTOM PIVOT MARKER</div>
+                                        <div style="display: flex; gap: 4px; margin-bottom: 8px;">
+                                            <select class="inspector-input" id="pivot-type-${stockSymbol}" style="width: 80px;">
+                                                <option value="pivot_zigzag">ZigZag</option>
+                                            </select>
+                                            <input type="text" class="inspector-input" id="pivot-lb-${stockSymbol}" placeholder="1:1:0" style="width: 65px;" value="1:1:0">
+                                            <button onclick="window.addPivotMarker('${stockSymbol}')" class="btn" style="padding: 2px 8px;">Add Pivot</button>
+                                        </div>
+                                        <div id="markers-list-${stockSymbol}-price" style="font-size:11px;"></div>
+                                    </div>
+                                </details>
+                            </div>
+                            
+                            </div>
+                    <section id="chart-${stockSymbol}-price" class="chart-canvas price-chart"></section>
+                </li>

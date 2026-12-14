@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chart Studio · Semantic Layers</title>
+  <style>
+    /* Global light theme — no classes, no spans, no divs */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #f4f7fb;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      color: #0f1e2f;
+      line-height: 1.35;
+      padding: 0.75rem;
+      min-height: 100vh;
+    }
+
+    /* Main app container — 2 column layout using grid */
+    main {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 0.75rem;
+      max-width: 1600px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 1.25rem;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.02);
+      border: 1px solid #e7edf4;
+      overflow: hidden;
+      min-height: 90vh;
+    }
+
+    /* LEFT COLUMN — panel & layer tree stack */
+    .sidebar {
+      background: #fafcff;
+      border-right: 1px solid #e2eaf2;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      overflow-y: auto;
+      max-height: 90vh;
+      padding: 0.5rem 0.5rem 0.5rem 0.5rem;
+    }
+
+    /* RIGHT COLUMN — plot canvas area */
+    .canvas-area {
+      background: #ffffff;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      overflow-y: auto;
+      max-height: 90vh;
+    }
+
+    /* Header inside main — compact */
+    header.app-header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 1rem;
+      background: #ffffff;
+      border-bottom: 1px solid #e7edf4;
+      border-radius: 1.25rem 1.25rem 0 0;
+    }
+
+    header.app-header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #0b1e33;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    header.app-header h1::before {
+      content: "📊";
+      font-size: 1.2rem;
+    }
+
+    /* Panel toggle controls — semantic */
+    .panel-toggles {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #ffffff;
+      border: 1px solid #cddae5;
+      border-radius: 2rem;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: #1f3a5f;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: #f1f6fd;
+      border-color: #9bb7d4;
+    }
+
+    button:active {
+      background: #e4eefb;
+      transform: translateY(1px);
+    }
+
+    /* PANEL (section) — compact and collapsible */
+    .panel {
+      background: #ffffff;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+      overflow: hidden;
+      transition: box-shadow 0.1s ease;
+      margin-bottom: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .panel:hover {
+      box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Panel header — compact */
+    .panel-header {
+      padding: 0.4rem 0.75rem;
+      background: #f9fcff;
+      border-bottom: 1px solid #eef2f6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .panel-header h2 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #0b1e33;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .panel-header h2::before {
+      content: "📈";
+      font-size: 0.8rem;
+    }
+
+    .panel-header button {
+      padding: 0.1rem 0.4rem;
+      font-size: 0.6rem;
+      border-radius: 1rem;
+      background: transparent;
+      border-color: #d0ddee;
+    }
+
+    /* LAYER TREE — compact, collapsible */
+    .layer-tree {
+      padding: 0.1rem 0.25rem 0.25rem 0.25rem;
+      background: #ffffff;
+    }
+
+    /* Tree list — no gaps, dense */
+    ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 0.15rem 0.3rem 0.15rem 0.25rem;
+      border-radius: 0.3rem;
+      font-size: 0.72rem;
+      color: #1f2e3f;
+      transition: background 0.08s ease;
+      cursor: pointer;
+      gap: 0.25rem;
+      line-height: 1.3;
+    }
+
+    li:hover {
+      background: #f1f7fe;
+    }
+
+    /* Layer type indicators — using pseudo-elements */
+    li[data-type="layer"]::before {
+      content: "▼";
+      font-size: 0.55rem;
+      color: #4a6b8a;
+      margin-right: 0.1rem;
+      transition: transform 0.1s;
+    }
+
+    li[data-type="layer"].collapsed::before {
+      content: "►";
+      transform: rotate(0deg);
+    }
+
+    li[data-type="plot"]::before {
+      content: "📉";
+      font-size: 0.7rem;
+      margin-right: 0.1rem;
+      opacity: 0.8;
+    }
+
+    li[data-type="overlay"]::before {
+      content: "🔷";
+      font-size: 0.7rem;
+      margin-right: 0.1rem;
+      opacity: 0.8;
+    }
+
+    li[data-type="marker"]::before {
+      content: "📍";
+      font-size: 0.7rem;
+      margin-right: 0.1rem;
+      opacity: 0.9;
+      color: #b22222;
+    }
+
+    /* Indentation levels */
+    li[data-type="layer"] {
+      font-weight: 600;
+      color: #0b2b4a;
+      background: #f5f9ff;
+      margin-top: 0.1rem;
+    }
+
+    li[data-type="plot"] {
+      margin-left: 1rem;
+      font-weight: 500;
+      color: #203a53;
+    }
+
+    li[data-type="overlay"] {
+      margin-left: 2rem;
+      font-size: 0.7rem;
+      color: #2d5a7a;
+    }
+
+    li[data-type="marker"] {
+      margin-left: 3rem;
+      font-size: 0.7rem;
+      color: #b22222;
+      font-weight: 500;
+    }
+
+    /* Config controls — inline inputs inside layer rows */
+    li input[type="checkbox"],
+    li input[type="range"],
+    li select {
+      margin-left: 0.3rem;
+      font-size: 0.65rem;
+      padding: 0.05rem 0.2rem;
+      border: 1px solid #cddae5;
+      border-radius: 0.25rem;
+      background: #ffffff;
+      color: #1f3a5f;
+      max-width: 80px;
+      vertical-align: middle;
+    }
+
+    li input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: #2d6a9f;
+      margin-left: auto;
+      cursor: pointer;
+    }
+
+    li input[type="range"] {
+      width: 70px;
+      accent-color: #2d6a9f;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    li select {
+      max-width: 70px;
+      cursor: pointer;
+    }
+
+    li input[type="number"] {
+      width: 45px;
+      font-size: 0.65rem;
+      padding: 0.05rem 0.15rem;
+      border: 1px solid #cddae5;
+      border-radius: 0.25rem;
+      background: #ffffff;
+    }
+
+    /* Hidden child items when layer collapsed */
+    li.hidden-child {
+      display: none;
+    }
+
+    /* PANEL COLLAPSE: when panel collapsed, hide all content except header */
+    .panel.collapsed .layer-tree,
+    .panel.collapsed .chart-surface {
+      display: none;
+    }
+
+    /* Chart surface / plot area — right column content */
+    .chart-surface {
+      padding: 0.4rem 0.6rem 0.6rem 0.6rem;
+      background: #ffffff;
+      border-radius: 0 0 0.75rem 0.75rem;
+    }
+
+    figure {
+      margin: 0;
+      width: 100%;
+    }
+
+    figcaption {
+      font-size: 0.65rem;
+      color: #7a8b9f;
+      display: flex;
+      justify-content: space-between;
+      letter-spacing: 0.02em;
+      padding-bottom: 0.15rem;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      background: #fbfdff;
+      border-radius: 0.6rem;
+      border: 1px solid #e6edf5;
+      display: block;
+    }
+
+    svg text {
+      font-size: 8px;
+      font-weight: 500;
+      fill: #1f3a5f;
+      font-family: system-ui, sans-serif;
+    }
+
+    svg .marker-label {
+      fill: #b22222;
+      font-weight: 600;
+    }
+
+    /* Right column: plot area with multiple panels */
+    .plot-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      flex: 1;
+    }
+
+    .plot-panel {
+      background: #ffffff;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+      padding: 0.4rem 0.6rem 0.6rem 0.6rem;
+      transition: opacity 0.15s ease;
+    }
+
+    .plot-panel.hidden-panel {
+      display: none;
+    }
+
+    .plot-panel header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #0b1e33;
+      padding-bottom: 0.2rem;
+    }
+
+    .plot-panel header button {
+      font-size: 0.55rem;
+      padding: 0.05rem 0.4rem;
+    }
+
+    /* Global spacing & density */
+    .no-gap {
+      gap: 0;
+    }
+
+    /* utility */
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- LEFT COLUMN: Panels + Layers -->
+    <aside class="sidebar">
+      <!-- Panel 1: AAPL -->
+      <section class="panel" id="panel-aapl" aria-label="Apple panel">
+        <header class="panel-header" onclick="togglePanel('panel-aapl')">
+          <h2>AAPL · Apple</h2>
+          <button type="button" aria-label="Collapse panel" onclick="event.stopPropagation(); togglePanel('panel-aapl')">▼</button>
+        </header>
+        <nav class="layer-tree" aria-label="Layer tree for AAPL">
+          <ul>
+            <!-- Layer: Price with children (collapsible) -->
+            <li data-type="layer" class="layer-item" onclick="toggleLayer(this)">Price layer</li>
+            <li data-type="plot" class="child-of-layer">Candlestick <input type="checkbox" checked aria-label="Toggle plot"></li>
+            <li data-type="overlay" class="child-of-layer">SMA 20 <input type="range" min="5" max="50" value="20" aria-label="SMA 20 period"></li>
+            <li data-type="overlay" class="child-of-layer">SMA 50 <input type="range" min="10" max="100" value="50" aria-label="SMA 50 period"></li>
+            <li data-type="marker" class="child-of-layer">Buy signal <input type="checkbox" checked aria-label="Show buy marker"></li>
+            <li data-type="marker" class="child-of-layer">Resistance <input type="checkbox" checked aria-label="Show resistance marker"></li>
+            
+            <!-- Layer: Volume -->
+            <li data-type="layer" class="layer-item" onclick="toggleLayer(this)">Volume layer</li>
+            <li data-type="plot" class="child-of-layer">Volume bars <input type="checkbox" checked aria-label="Show volume"></li>
+            <li data-type="overlay" class="child-of-layer">Volume MA <input type="number" value="20" min="5" max="50" aria-label="Volume MA period"></li>
+            
+            <!-- Layer: Indicators -->
+            <li data-type="layer" class="layer-item" onclick="toggleLayer(this)">Indicator layer</li>
+            <li data-type="plot" class="child-of-layer">RSI <select aria-label="RSI period"><option>14</option><option>7</option><option>21</option></select></li>
+            <li data-type="overlay" class="child-of-layer">Overbought 70 <input type="checkbox" checked aria-label="Show overbought"></li>
+            <li data-type="marker" class="child-of-layer">Divergence <input type="checkbox" checked aria-label="Show divergence"></li>
+          </ul>
+        </nav>
+      </section>
+
+      <!-- Panel 2: TSLA -->
+      <section class="panel" id="panel-tsla" aria-label="Tesla panel">
+        <header class="panel-header" onclick="togglePanel('panel-tsla')">
+          <h2>TSLA · Tesla</h2>
+          <button type="button" aria-label="Collapse panel" onclick="event.stopPropagation(); togglePanel('panel-tsla')">▼</button>
+        </header>
+        <nav class="layer-tree" aria-label="Layer tree for TSLA">
+          <ul>
+            <li data-type="layer" class="layer-item" onclick="toggleLayer(this)">Price layer</li>
+            <li data-type="plot" class="child-of-layer">Line plot <input type="checkbox" checked aria-label="Toggle line plot"></li>
+            <li data-type="overlay" class="child-of-layer">EMA 9 <input type="range" min="5" max="30" value="9" aria-label="EMA period"></li>
+            <li data-type="overlay" class="child-of-layer">Bollinger Bands <input type="checkbox" checked aria-label="Show Bollinger"></li>
+            <li data-type="marker" class="child-of-layer">Earnings gap <input type="checkbox" checked aria-label="Show earnings marker"></li>
+            
+            <li data-type="layer" class="layer-item" onclick="toggleLayer(this)">Indicator layer</li>
+            <li data-type="plot" class="child-of-layer">MACD <input type="checkbox" checked aria-label="Show MACD"></li>
+            <li data-type="overlay" class="child-of-layer">Signal line <input type="checkbox" checked aria-label="Show signal line"></li>
+            <li data-type="marker" class="child-of-layer">Bullish cross <input type="checkbox" checked aria-label="Show bullish cross"></li>
+          </ul>
+        </nav>
+      </section>
+
+      <!-- Panel 3: MSFT -->
+      <section class="panel" id="panel-msft" aria-label="Microsoft panel">
+        <header class="panel-header" onclick="togglePanel('panel-msft')">
+          <h2>MSFT · Microsoft</h2>
+          <button type="button" aria-label="Collapse panel" onclick="event.stopPropagation(); togglePanel('panel-msft')">▼</button>
+        </header>
+        <nav class="layer-tree" aria-label="Layer tree for MSFT">
+          <ul>
+            <li data-type="layer" class="layer-item" onclick="toggleLayer(this)">Price layer</li>
+            <li data-type="plot" class="child-of-layer">Candlestick <input type="checkbox" checked aria-label="Show candlestick"></li>
+            <li data-type="overlay" class="child-of-layer">SMA 100 <input type="range" min="50" max="200" value="100" aria-label="SMA period"></li>
+            <li data-type="marker" class="child-of-layer">Golden cross <input type="checkbox" checked aria-label="Show golden cross"></li>
+          </ul>
+        </nav>
+      </section>
+
+      <!-- Panel toggle controls at bottom of sidebar -->
+      <section style="margin-top: auto; padding: 0.5rem 0.25rem; border-top: 1px solid #e2eaf2;">
+        <p style="font-size: 0.6rem; color: #6b7f94; margin-bottom: 0.3rem;">Toggle panels:</p>
+        <div class="panel-toggles" style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+          <button type="button" onclick="togglePanelVisibility('plot-aapl')">AAPL</button>
+          <button type="button" onclick="togglePanelVisibility('plot-tsla')">TSLA</button>
+          <button type="button" onclick="togglePanelVisibility('plot-msft')">MSFT</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT COLUMN: Plot canvases -->
+    <section class="canvas-area">
+      <header class="app-header" style="grid-column: auto; border-radius: 0.75rem; margin-bottom: 0;">
+        <h1>Chart Studio</h1>
+        <div class="panel-toggles">
+          <button type="button" onclick="toggleAllPanels(true)">Expand all</button>
+          <button type="button" onclick="toggleAllPanels(false)">Collapse all</button>
+        </div>
+      </header>
+      <div class="plot-container">
+        <!-- Plot for AAPL -->
+        <article class="plot-panel" id="plot-aapl" aria-label="AAPL chart">
+          <header>
+            <span>AAPL · Price + overlays</span>
+            <button type="button" onclick="togglePlotPanel('plot-aapl')">👁️</button>
+          </header>
+          <figure>
+            <figcaption><span>1D · NASDAQ</span><span>SMA 20 / 50</span></figcaption>
+            <svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-label="AAPL chart">
+              <line x1="10" y1="20" x2="310" y2="20" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <line x1="10" y1="50" x2="310" y2="50" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <line x1="10" y1="80" x2="310" y2="80" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <rect x="30" y="48" width="8" height="24" fill="#63996b" rx="1" />
+              <line x1="34" y1="42" x2="34" y2="76" stroke="#3e6b47" stroke-width="1.2" />
+              <rect x="60" y="55" width="8" height="18" fill="#c44f4f" rx="1" />
+              <line x1="64" y1="48" x2="64" y2="78" stroke="#9e3a3a" stroke-width="1.2" />
+              <rect x="90" y="40" width="8" height="28" fill="#63996b" rx="1" />
+              <line x1="94" y1="34" x2="94" y2="70" stroke="#3e6b47" stroke-width="1.2" />
+              <rect x="120" y="30" width="8" height="32" fill="#63996b" rx="1" />
+              <line x1="124" y1="24" x2="124" y2="64" stroke="#3e6b47" stroke-width="1.2" />
+              <rect x="150" y="40" width="8" height="22" fill="#c44f4f" rx="1" />
+              <line x1="154" y1="34" x2="154" y2="66" stroke="#9e3a3a" stroke-width="1.2" />
+              <rect x="180" y="28" width="8" height="34" fill="#63996b" rx="1" />
+              <line x1="184" y1="22" x2="184" y2="64" stroke="#3e6b47" stroke-width="1.2" />
+              <rect x="210" y="45" width="8" height="26" fill="#63996b" rx="1" />
+              <line x1="214" y1="38" x2="214" y2="73" stroke="#3e6b47" stroke-width="1.2" />
+              <path d="M25,68 L65,65 L95,60 L125,52 L155,54 L185,48 L215,50 L245,46" stroke="#e68a2e" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.9" />
+              <path d="M25,72 L65,70 L95,67 L125,63 L155,60 L185,57 L215,55 L245,52" stroke="#2d6a9f" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8" />
+              <polygon points="124,14 118,22 130,22" fill="#2b7a4b" stroke="#1a5a37" stroke-width="0.6" />
+              <text x="112" y="10" font-size="7" class="marker-label">BUY</text>
+              <circle cx="214" cy="30" r="4" fill="#d43f3f" stroke="#a13030" stroke-width="0.8" />
+              <text x="205" y="22" font-size="7" class="marker-label">RES</text>
+            </svg>
+          </figure>
+        </article>
+
+        <!-- Plot for TSLA -->
+        <article class="plot-panel" id="plot-tsla" aria-label="TSLA chart">
+          <header>
+            <span>TSLA · Line + Bollinger</span>
+            <button type="button" onclick="togglePlotPanel('plot-tsla')">👁️</button>
+          </header>
+          <figure>
+            <figcaption><span>1D · NASDAQ</span><span>EMA 9 / BB</span></figcaption>
+            <svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-label="TSLA chart">
+              <line x1="10" y1="30" x2="310" y2="30" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <line x1="10" y1="60" x2="310" y2="60" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <line x1="10" y1="90" x2="310" y2="90" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <path d="M20,40 L60,35 L100,32 L140,28 L180,30 L220,26 L260,22 L300,20 L300,55 L260,58 L220,62 L180,66 L140,70 L100,72 L60,75 L20,78 Z" fill="#2d6a9f" opacity="0.08" />
+              <path d="M20,58 L60,56 L100,52 L140,48 L180,48 L220,43 L260,40 L300,38" stroke="#7a8b9f" stroke-width="1.2" stroke-dasharray="4 2" fill="none" opacity="0.9" />
+              <path d="M20,62 L60,48 L100,44 L140,32 L180,38 L220,26 L260,34 L300,24" stroke="#1f3a5f" stroke-width="2" fill="none" stroke-linecap="round" />
+              <circle cx="140" cy="30" r="5" fill="#f5b342" stroke="#b47d1f" stroke-width="0.8" />
+              <text x="128" y="22" font-size="7" class="marker-label">EARN</text>
+              <polygon points="220,20 214,28 226,28" fill="#2b7a4b" stroke="#1a5a37" stroke-width="0.6" />
+              <text x="208" y="14" font-size="7" class="marker-label">BULL</text>
+            </svg>
+          </figure>
+        </article>
+
+        <!-- Plot for MSFT -->
+        <article class="plot-panel" id="plot-msft" aria-label="MSFT chart">
+          <header>
+            <span>MSFT · Candlestick + SMA</span>
+            <button type="button" onclick="togglePlotPanel('plot-msft')">👁️</button>
+          </header>
+          <figure>
+            <figcaption><span>1D · NASDAQ</span><span>SMA 100</span></figcaption>
+            <svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-label="MSFT chart">
+              <line x1="10" y1="20" x2="310" y2="20" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <line x1="10" y1="50" x2="310" y2="50" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <line x1="10" y1="80" x2="310" y2="80" stroke="#e2eaf2" stroke-width="0.8" stroke-dasharray="3 3" />
+              <rect x="40" y="52" width="8" height="20" fill="#63996b" rx="1" />
+              <line x1="44" y1="46" x2="44" y2="76" stroke="#3e6b47" stroke-width="1.2" />
+              <rect x="80" y="40" width="8" height="30" fill="#63996b" rx="1" />
+              <line x1="84" y1="34" x2="84" y2="74" stroke="#3e6b47" stroke-width="1.2" />
+              <rect x="120" y="35" width="8" height="28" fill="#c44f4f" rx="1" />
+              <line x1="124" y1="28" x2="124" y2="67" stroke="#9e3a3a" stroke-width="1.2" />
+              <rect x="160" y="42" width="8" height="22" fill="#63996b" rx="1" />
+              <line x1="164" y1="36" x2="164" y2="68" stroke="#3e6b47" stroke-width="1.2" />
+              <rect x="200" y="30" width="8" height="34" fill="#63996b" rx="1" />
+              <line x1="204" y1="24" x2="204" y2="68" stroke="#3e6b47" stroke-width="1.2" />
+              <path d="M30,60 L70,55 L110,50 L150,48 L190,44 L230,42" stroke="#e68a2e" stroke-width="1.8" fill="none" stroke-linecap="round" />
+              <polygon points="204,18 198,26 210,26" fill="#f5b342" stroke="#b47d1f" stroke-width="0.6" />
+              <text x="192" y="12" font-size="7" class="marker-label">GOLD</text>
+            </svg>
+          </figure>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Toggle panel collapse (left column)
+    function togglePanel(panelId) {
+      const panel = document.getElementById(panelId);
+      if (!panel) return;
+      const tree = panel.querySelector('.layer-tree');
+      const chartSurface = panel.querySelector('.chart-surface');
+      const toggleBtn = panel.querySelector('.panel-header button');
+      
+      if (tree) {
+        const isCollapsed = tree.style.display === 'none';
+        tree.style.display = isCollapsed ? '' : 'none';
+        if (chartSurface) chartSurface.style.display = isCollapsed ? '' : 'none';
+        if (toggleBtn) toggleBtn.textContent = isCollapsed ? '▼' : '►';
+        panel.classList.toggle('collapsed', !isCollapsed);
+      }
+    }
+
+    // Toggle layer children visibility (collapsible layers)
+    function toggleLayer(layerElement) {
+      const layer = layerElement;
+      layer.classList.toggle('collapsed');
+      
+      // Find all subsequent siblings until next layer
+      let next = layer.nextElementSibling;
+      const isCollapsed = layer.classList.contains('collapsed');
+      
+      while (next && next.getAttribute('data-type') !== 'layer') {
+        if (isCollapsed) {
+          next.classList.add('hidden-child');
+        } else {
+          next.classList.remove('hidden-child');
+        }
+        next = next.nextElementSibling;
+      }
+    }
+
+    // Toggle plot panel visibility (right column)
+    function togglePlotPanel(plotId) {
+      const plot = document.getElementById(plotId);
+      if (!plot) return;
+      const isHidden = plot.classList.contains('hidden-panel');
+      plot.classList.toggle('hidden-panel', !isHidden);
+    }
+
+    // Toggle visibility of a specific plot from sidebar buttons
+    function togglePanelVisibility(plotId) {
+      const plot = document.getElementById(plotId);
+      if (!plot) return;
+      plot.classList.toggle('hidden-panel');
+    }
+
+    // Expand all / collapse all panels (left sidebar)
+    function toggleAllPanels(expand) {
+      const panels = document.querySelectorAll('.panel');
+      panels.forEach(panel => {
+        const tree = panel.querySelector('.layer-tree');
+        const chartSurface = panel.querySelector('.chart-surface');
+        const toggleBtn = panel.querySelector('.panel-header button');
+        if (tree) {
+          tree.style.display = expand ? '' : 'none';
+          if (chartSurface) chartSurface.style.display = expand ? '' : 'none';
+          if (toggleBtn) toggleBtn.textContent = expand ? '▼' : '►';
+          panel.classList.toggle('collapsed', !expand);
+        }
+      });
+    }
+
+    // Initialize layers: ensure all children are visible by default
+    document.addEventListener('DOMContentLoaded', () => {
+      // Ensure no child is hidden initially
+      document.querySelectorAll('.child-of-layer').forEach(el => {
+        el.classList.remove('hidden-child');
+      });
+      // Make sure all panels are expanded
+      document.querySelectorAll('.panel .layer-tree').forEach(el => {
+        el.style.display = '';
+      });
+      // Ensure all plot panels visible
+      document.querySelectorAll('.plot-panel').forEach(el => {
+        el.classList.remove('hidden-panel');
+      });
+    });
+  </script>
+</body>
+</html>

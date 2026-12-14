@@ -274,11 +274,27 @@ export const DERIVATIVES_CONFIG = [
         config: {
             requires_source: false,
             lookback_options: [10, 20],
-            default_lookback: 10,
+            default_lookback: 20,
             allow_smoothing: true,
             reference_lines: [
                 { price: 0, color: 'rgba(0, 0, 0, 0.8)', title: 'Zero Line', style: 0 }
             ]
+        }
+    },
+    {
+        id: "roc_std_pct",
+        name: "ROC Std Dev (Volatility of Momentum)",
+        category: "1st_order",
+        what_is_it: "Rolling standard deviation of the raw % Rate of Change. Measures how much ROC itself is fluctuating.",
+        calculation: "StdDev of the last lb values of ROC(lb) — all in raw % terms, no log transformation.",
+        interpretation: "High values = ROC is swinging wildly (unstable momentum). Low values = ROC is consistent and stable.",
+        usage: "Distinguish stable trending momentum from erratic noisy momentum. Useful as a quality filter.",
+        config: {
+            requires_source: false,
+            lookback_options: [10, 20, 60],
+            default_lookback: 20,
+            allow_smoothing: true,
+            reference_lines: []
         }
     },
     {
